@@ -1,0 +1,1797 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>QuickerPile</title>
+  <meta name="description" content="Lateral p-y analysis of a single pile in layered soils.">
+  <meta property="og:title" content="QuickerPile"><meta property="og:description" content="Lateral p-y analysis of a single pile in layered soils."><meta name="theme-color" content="#102d41">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23102d41'/%3E%3Ctext x='12' y='47' font-size='48' fill='%2356e0bb' font-family='sans-serif'%3EQ%3C/text%3E%3C/svg%3E">
+  <style>
+/* Same tokens and components as QuickerBridge. */
+:root{--navy:#102d41;--ink:#17374b;--muted:#566e7c;--axis:#5d7684;--focus:#007f78;--line:#dce5eb;--bg:#f0f4f7;--teal:#007f78;--amber:#b66c16;font-family:"Segoe UI",Arial,sans-serif;color:var(--ink);font-size:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg)}
+.hidden{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:6px;padding:7px 12px;font-size:.875rem;font-weight:600;transition:background .15s}
+button:hover:not(:disabled){background:#eef5f7}
+button:disabled{opacity:.4;cursor:default}
+:is(button,summary,a,input[type=range]):focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+input,select,textarea{width:100%;min-height:36px;border:1px solid #cbd8e1;border-radius:7px;background:#fff;color:var(--ink);padding:6px 8px;font-size:.875rem;font-variant-numeric:tabular-nums}
+input:not([type=range]):hover,select:hover,textarea:hover{border-color:#a9c0cc}
+input:not([type=range]):focus,select:focus,textarea:focus{outline:none;border-color:var(--focus);box-shadow:0 0 0 3px #007f7833}
+input[type=range]{accent-color:var(--teal);padding:0;min-height:25px;border:0;background:none}
+.qb-num{text-align:right}
+.qb-num:focus{color:#00564f;font-weight:600}
+:is(input,textarea).num-err{border-color:#d0675a;background:#fff6f4;color:#a33329}
+h1{font-size:1.25rem;margin:0;font-weight:650}
+small{font-size:.75rem}
+
+/* Header */
+.topbar{min-height:54px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 28px}
+.brand{display:flex;align-items:center;gap:12px;font-size:1.38rem;font-weight:650;letter-spacing:-.6px}
+.brand>div>span{font-weight:350;color:#9cdfcf}
+.brand-mark{position:relative;color:#73e4c2;font-weight:800;font-size:2.2rem;line-height:1}
+.brand-mark>span{position:absolute;font-size:1.1rem;right:-7px;bottom:-3px}
+.top-warning{display:flex;align-items:center;gap:8px;margin:0 auto;padding:4px 12px;min-width:0;border:1px solid #3d6274;border-radius:999px;background:#163a50;color:#d3e2e9;font-size:.75rem;line-height:1.35}
+.warning-symbol{flex:none;width:15px;height:15px;border:1px solid #f3c46b;border-radius:50%;text-align:center;line-height:13px;color:#f3c46b;font-weight:bold;font-size:.625rem}
+.header-right{display:flex;gap:16px;align-items:center}
+.release-info{display:flex;flex-direction:column;gap:2px;font-size:.8rem;text-align:right;color:#ecf6f5;white-space:nowrap}
+.release-info small{color:#b5cbd6}
+.method-open{background:transparent;border-color:#4b6373;color:#c5d8e0;font-size:.78rem;padding:6px 11px;border-radius:999px;white-space:nowrap}
+.method-open:hover:not(:disabled){background:#17384c;color:#fff}
+.language{display:flex;border:1px solid #4b6373;border-radius:6px;padding:3px}
+.language button{padding:5px 9px;border:0;background:transparent;color:#c5d8e0}
+.language button:hover:not(.selected){background:#17384c;color:#fff}
+.language button.selected{background:#fff;color:var(--navy)}
+.github-link{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;color:#c5d8e0}
+.github-link svg{width:22px;height:22px}
+.github-link:hover{color:#fff;background:#17384c}
+.topbar :focus-visible{outline-color:#73e4c2}
+
+/* Input panel */
+.workspace{display:grid;grid-template-columns:364px minmax(0,1fr);gap:18px;padding:12px 28px 24px}
+.inputs{align-self:start;position:sticky;top:12px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 7px #15354a08;max-height:calc(100vh - 78px);display:flex;flex-direction:column}
+.panel-toggle{position:absolute;top:20px;right:-14px;z-index:4;width:28px;height:28px;padding:0;display:grid;place-items:center;border-radius:50%;border-color:#cfdde5;box-shadow:0 2px 6px #0b1e2b1f}
+.panel-toggle svg{width:14px;height:14px;transition:transform .2s ease-out}
+.focus-results .workspace{grid-template-columns:22px minmax(0,1fr);gap:12px;padding-left:12px}
+.focus-results .inputs{min-height:120px}
+.focus-results .inputs>:not(.panel-toggle){display:none}
+.focus-results .panel-toggle{right:-4px}
+.focus-results .panel-toggle svg{transform:rotate(180deg)}
+.panel-heading{display:flex;align-items:center;justify-content:space-between;padding:16px 24px 8px 18px}
+.text-button{border:0;padding:4px 0;background:none;color:var(--muted);font-size:.75rem}
+.text-button:hover:not(:disabled){background:none;color:var(--teal)}
+.project-bar{display:flex;flex-direction:column;gap:8px;padding:2px 18px 12px}
+.project-name-field{display:flex;flex-direction:column;gap:4px}
+.pn-label{font-size:.75rem;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);font-weight:650}
+.pn-wrap{position:relative}
+.pn-wrap input{min-height:40px;padding:7px 34px 7px 11px;font-size:1.02rem;font-weight:700;color:var(--navy);background:#f7fafb;border-color:#cfdde5;border-radius:9px}
+.pn-pencil{position:absolute;right:11px;top:50%;width:16px;height:16px;transform:translateY(-50%);color:var(--axis);pointer-events:none}
+#dirty-state{font-size:.75rem;color:#8a4f0c;min-height:1.2em}
+.project-actions{display:flex;gap:8px}
+.history{display:flex;gap:4px;margin-left:auto}
+.history button{display:grid;place-items:center;width:34px;padding:0;border-color:transparent;color:var(--axis)}
+.history svg{width:18px;height:18px}
+.qb-menu{position:relative}
+.menu-button{display:inline-flex;align-items:center;gap:7px;min-height:34px;border-color:#c9d8e1;border-radius:8px;color:var(--navy);font-size:.8125rem;font-weight:650}
+.menu-button:hover{border-color:#8fb2c2}
+.qb-menu.open>.menu-button{border-color:var(--teal);background:#eefaf6;color:#00564f}
+.caret{font-size:.7rem;color:var(--axis)}
+.mi-ico{width:18px;height:18px;flex:none}
+.menu-pop{display:none;position:absolute;z-index:40;left:0;top:calc(100% + 6px);width:310px;max-height:70vh;overflow:auto;padding:6px;background:#fff;border:1px solid #d3e0e7;border-radius:11px;box-shadow:0 6px 12px #0b1e2b1f}
+.menu-examples{left:-90px}
+.qb-menu.open>.menu-pop{display:block}
+.menu-pop button{display:flex;align-items:center;gap:11px;width:100%;padding:8px 10px;border:0;border-radius:8px;background:none;text-align:left;font-size:.8125rem}
+.menu-pop button:is(:hover,:focus-visible):not(:disabled){background:#eef6f8}
+.menu-pop .mi-ico{color:var(--teal)}
+.mi-text{display:flex;flex-direction:column;min-width:0;flex:1}
+.mi-text b{font-weight:650}
+.mi-text small{color:var(--muted);font-weight:400}
+kbd{font:600 .6875rem "Segoe UI",Arial,sans-serif;color:var(--axis);border:1px solid #dbe5eb;border-radius:4px;padding:1px 5px;background:#f7fafb}
+.menu-sep{height:1px;margin:5px 6px;background:var(--line)}
+.input-tabs,.view-tabs{display:flex;gap:18px}
+.input-tabs{padding:0 18px;border-bottom:1px solid var(--line)}
+.input-tabs button,.view-tabs button{border:0;border-radius:0;background:none;padding:11px 1px;color:var(--muted);border-bottom:2px solid transparent}
+.input-tabs button.active,.view-tabs button.active{color:var(--teal);border-bottom-color:var(--teal)}
+#input-content{padding:16px 18px;overflow:auto;scrollbar-width:thin}
+.input-group{margin:0 0 10px;border:1px solid var(--line);border-radius:9px;background:#fff;overflow:hidden}
+.input-group>summary{display:flex;align-items:center;gap:8px;padding:9px 12px;cursor:pointer;list-style:none;background:#f3f7f9;user-select:none}
+.input-group>summary::-webkit-details-marker{display:none}
+.input-group>summary::before{content:"";flex:none;width:7px;height:7px;border-right:2px solid #5d7d8c;border-bottom:2px solid #5d7d8c;transform:rotate(-45deg);margin-right:2px}
+.input-group[open]>summary::before{transform:rotate(45deg)}
+.input-group>summary:hover{background:#e8f0f4}
+.input-group>summary:focus-visible{outline-offset:-3px}
+.input-group[open]>summary{border-bottom:1px solid var(--line)}
+.input-group>summary b{font-size:.8rem;letter-spacing:.5px;text-transform:uppercase;font-weight:650}
+.group-meta{margin-left:auto;color:var(--muted);font-size:.75rem;text-align:right}
+.group-body{padding:11px 12px 6px}
+.field{display:grid;grid-template-columns:minmax(0,1fr) 104px 44px;align-items:center;column-gap:8px;margin-bottom:7px}
+.field>span{color:var(--ink);font-size:.8125rem;line-height:1.25}
+.field:focus-within>span{color:var(--teal)}
+.field .unit{color:var(--muted);white-space:nowrap}
+.field input,.field select{min-height:32px;padding:4px 8px}
+.select-field,.text-field{grid-template-columns:minmax(0,.62fr) minmax(0,1fr)}
+.card-head{display:flex;gap:6px;margin-bottom:9px}
+.card-head input{font-weight:600;background:#f7fafb}
+.icon-button{padding:2px 9px;font-size:1.15rem;line-height:1;color:var(--muted)}
+.section-props{margin:4px 0 9px;color:var(--muted);font-size:.8125rem;line-height:1.55}
+.section-props b{color:var(--ink);font-variant-numeric:tabular-nums}
+.sub-card{margin:10px 0;padding-top:8px;border-top:1px solid var(--line)}
+.sub-head{display:flex;align-items:center;gap:8px;min-height:28px;margin-bottom:5px;font-size:.8125rem}
+.sub-head small{color:var(--muted)}
+.sub-head .icon-button{margin-left:auto;border-color:transparent}
+.pairs{display:block;margin:4px 0 9px;font-size:.8125rem}
+.pairs-head{display:grid;grid-template-columns:1fr 1fr;margin:6px 0 3px;padding:0 9px;color:var(--muted);font-size:.75rem}
+.pairs-head b{font-weight:600}
+textarea{display:block;margin-top:4px;resize:vertical;line-height:1.45;tab-size:140px}
+.help{font-size:.75rem;line-height:1.5;color:var(--muted);margin:4px 0 9px}
+.add-button{display:block;width:100%;border-style:dashed;color:var(--teal);margin:0 0 9px;font-size:.8125rem}
+.button-row{display:flex;gap:6px;margin:10px 0 7px}
+.button-row button{flex:1;padding:6px;font-size:.8125rem;color:var(--teal)}
+
+/* Results */
+.results{min-width:0}
+.result-toolbar{display:flex;align-items:stretch;background:var(--navy);border-radius:9px 9px 0 0;padding:6px 8px 0}
+.case-band{display:flex;flex-wrap:wrap;min-width:0}
+.case-band button{position:relative;border:0;border-radius:7px 7px 0 0;background:transparent;color:#bdd0da;padding:10px 16px 11px}
+.case-band button:hover{background:#1b4157;color:#fff}
+.case-band button.active{background:#1f4a62;color:#fff}
+.case-band button.active::after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:#73d8bd}
+.case-band :focus-visible{outline-color:#73e4c2;outline-offset:-3px}
+#status{flex:1 0 110px;align-self:center;padding:0 10px 4px;color:#9fb9c6;font-size:.75rem;text-align:right}
+#status.busy::before{content:"";display:inline-block;width:9px;height:9px;border:2px solid #4b6b7d;border-top-color:#73e4c2;border-radius:50%;margin-right:8px;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.structure-panel{display:flex;justify-content:space-between;gap:16px;background:var(--navy);border-radius:0 0 9px 9px;padding:9px 18px 11px;font-size:.8125rem;color:#ffd49a}
+#load-caption{white-space:pre-wrap;font-variant-numeric:tabular-nums}
+#structure-name{color:#e8fff8;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.error{background:#ffebe7;color:#9c3325;border:1px solid #e9b5aa;padding:11px 14px;border-radius:6px;margin-top:10px;font-size:.875rem;line-height:1.5}
+.error ul{margin:0;padding-left:18px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:10px}
+.metric{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:baseline;background:#fff;padding:7px 14px 8px;min-width:0}
+.metric-label{grid-column:1/-1;font-size:.6875rem;letter-spacing:.8px;font-weight:600;text-transform:uppercase;color:var(--muted)}
+.metric-value{display:flex;gap:7px;align-items:baseline;font-size:1.35rem;line-height:1.15;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.6px;white-space:nowrap}
+.metric-value small{font-weight:400;letter-spacing:0;color:var(--muted)}
+.metric-location{font-size:.75rem;color:var(--muted);white-space:nowrap}
+.metric:nth-child(1) .metric-value{color:var(--teal)}
+.metric:nth-child(3) .metric-value{color:var(--amber)}
+.chart-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;margin-top:8px;border-bottom:1px solid var(--line)}
+.position-controls{display:flex;align-items:center;gap:10px;font-size:.8125rem;padding:4px 0}
+.position-controls label{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.position-controls .qb-num{width:76px;min-height:32px;padding:3px 8px}
+.position-controls input[type=range]{width:clamp(110px,14vw,220px)}
+.result-view{background:#fff;border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px;padding:12px 14px 0}
+.profiles{display:grid}
+.profile{min-width:0;border-left:1px solid #edf1f4;overflow:hidden}
+.profile h3{margin:0;padding:8px 4px 0;text-align:center;font-size:.875rem;font-weight:600}
+.profile h3 small{display:block;color:var(--muted);font-size:.75rem;font-weight:400;margin-top:1px}
+.profile-sketch{background:var(--navy);border:0;border-radius:7px;color:#e3edf1}
+.profile-sketch h3 small{color:#a6bfca}
+.plot,.py-plot{display:block}
+.plot{touch-action:pan-y;cursor:crosshair}
+.plot text,.py-plot text{font-family:"Segoe UI",Arial,sans-serif;font-size:11px;fill:var(--axis);font-variant-numeric:tabular-nums}
+.plot .value-label{font-size:11.5px;font-weight:650;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:3.5px;pointer-events:none}
+.station-readout{display:flex;align-items:center;flex-wrap:wrap;gap:4px 20px;min-height:42px;margin-top:10px;padding:8px 0;border-top:1px solid var(--line);font-size:.8125rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.station-readout b{color:var(--ink);font-weight:650}
+.dash-key::before{content:"";display:inline-block;width:18px;margin-right:6px;border-top:2px dashed var(--ink);vertical-align:middle}
+.empty{margin:0;padding:48px 0;width:100%;text-align:center;color:var(--muted);font-size:.875rem}
+.curve-layout{display:flex;gap:24px;align-items:center;padding-bottom:12px}
+.curve-stats{flex:1;display:grid;grid-template-columns:auto auto;gap:8px 14px;margin:0;font-size:.8125rem}
+.curve-stats dt{color:var(--muted)}
+.curve-stats dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.table-scroll{overflow:auto;max-height:calc(100vh - 330px);min-height:260px;margin:0 -14px;border-radius:0 0 8px 8px}
+table{border-collapse:collapse;width:100%;font-size:.8125rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+th{position:sticky;top:0;background:#edf3f6;color:#476171;padding:7px 12px;text-align:right;font-weight:600}
+th small{display:block;font-weight:400}
+td{text-align:right;padding:6px 12px;border-bottom:1px solid #edf2f5}
+:is(th,td):last-child{text-align:left}
+tr[data-station]{cursor:pointer}
+tr[data-station]:hover td{background:#eef8f4}
+.checks{display:flex;flex-wrap:wrap;gap:4px 22px;padding:10px 2px 0;font-size:.75rem;color:var(--muted)}
+.checks b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.checks .warn,.checks .warn b{color:#9a5608}
+
+/* Dialogs */
+dialog{border:1px solid #cfdde5;border-radius:12px;padding:0;color:var(--ink);box-shadow:0 12px 40px #0b1e2b33}
+dialog::backdrop{background:#0b1e2b66}
+#replace-dialog{width:min(480px,94vw);padding:20px 22px}
+#replace-dialog h2{margin:0 0 8px;font-size:1.05rem}
+#replace-dialog p{margin:0 0 18px;font-size:.875rem}
+.dialog-actions{display:flex;justify-content:flex-end;gap:8px}
+.primary{background:var(--navy);border-color:var(--navy);color:#fff}
+.primary:hover:not(:disabled){background:#1b4157}
+#method-dialog{width:min(860px,94vw);max-height:calc(100vh - 48px)}
+.sp-head{position:sticky;top:0;display:flex;align-items:center;padding:12px 16px 12px 22px;background:#f3f7f9;border-bottom:1px solid var(--line)}
+.sp-head .icon-button{margin-left:auto;font-size:1.3rem;border-color:transparent}
+.method-body{padding:4px 22px 20px;font-size:.875rem;line-height:1.6}
+.method-body h3{margin:18px 0 5px;font-size:.95rem;color:var(--navy)}
+.method-body p,.method-body ul{margin:0 0 8px}
+.method-body ul{padding-left:20px}
+.method-body dt{font-weight:600;margin-top:8px}
+.method-body dd{margin:0}
+.references{font-size:.8125rem}
+
+@media(max-width:1360px){.release-info{display:none}}
+@media(max-width:1180px){.workspace{grid-template-columns:330px minmax(0,1fr);padding:12px 16px 20px}.metric{display:block}}
+@media(max-width:1000px){
+  .topbar{flex-wrap:wrap;padding:8px 16px;row-gap:6px}
+  .top-warning{order:3;flex:1 1 100%;margin:0;border-radius:7px}
+}
+@media(max-width:800px){
+  .workspace{grid-template-columns:minmax(0,1fr)}
+  .inputs{position:static;max-height:none}
+  #input-content{max-height:56vh}
+  .panel-toggle{display:none}
+  .metrics{grid-template-columns:1fr 1fr}
+  .curve-layout{flex-direction:column;align-items:stretch}
+  .method-open{font-size:.75rem;padding:8px 10px}
+  .header-right{gap:8px}
+  button,.field input,.field select,.menu-button{min-height:40px}
+  .history button{width:40px}
+  .result-view{padding:10px 8px 0}
+  .table-scroll{margin:0 -8px}
+  .structure-panel{flex-wrap:wrap;gap:2px 16px}
+}
+@media(max-width:480px){.github-link{display:none}.brand{font-size:1.2rem}.language button{padding:5px 8px}.position-controls{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">Q<span>↓</span></span><div>Quicker<span>Pile</span></div></div>
+    <p class="top-warning" role="note"><span class="warning-symbol" aria-hidden="true">!</span><span data-en="Indicative preliminary values only; not a substitute for detailed design.">Valeurs préliminaires indicatives ; ne remplacent pas une conception détaillée.</span></p>
+    <div class="header-right"><div class="release-info"><b id="release-version"></b><small id="release-date"></small></div><button id="method-open" class="method-open" type="button" data-en="Method and assumptions">Méthode et hypothèses</button><div class="language" role="group" aria-label="Language / Langue"><button type="button" data-lang="en">EN</button><button type="button" data-lang="fr">FR</button></div><a class="github-link" href="https://github.com/acheruel/QuickerPile" target="_blank" rel="noopener noreferrer" title="GitHub · acheruel/QuickerPile" aria-label="GitHub · acheruel/QuickerPile"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a></div>
+  </header>
+  <main class="workspace">
+    <aside class="inputs" aria-label="Données" data-en-label="Input">
+      <button type="button" class="panel-toggle" id="panel-toggle" aria-expanded="true" aria-controls="input-content" title="" aria-label="Afficher ou masquer les données" data-en-label="Show or hide the input"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5L5.5 8 10 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="panel-heading"><h1 data-en="Pile model">Modèle du pieu</h1><button type="button" class="text-button" id="reset" data-en="Reset">Réinitialiser</button></div>
+      <div class="project-bar">
+        <label class="project-name-field"><span class="pn-label" data-en="Model name">Nom du modèle</span><span class="pn-wrap"><input id="project-name" maxlength="120" autocomplete="off" spellcheck="false"><svg class="pn-pencil" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 14.5l-.8 2.3 2.3-.8L15 6.5 13.5 5z M12.5 6l1.5 1.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></span><span id="dirty-state" role="status"></span></label>
+        <div class="project-actions">
+          <div class="qb-menu"><button type="button" class="menu-button" aria-haspopup="menu" aria-expanded="false"><svg class="mi-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.8h6.5L15.5 7v10.2H5z M11.5 2.8V7h4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span data-en="File">Fichier</span><span class="caret" aria-hidden="true">▾</span></button>
+            <div class="menu-pop" role="menu">
+              <button type="button" id="open-project" role="menuitem"><svg class="mi-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 5.5h5l1.6 1.8h8.4v8.7h-15z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="mi-text"><b data-en="Open">Ouvrir</b><small data-en="QuickerPile project (.json)">Projet QuickerPile (.json)</small></span><kbd>Ctrl O</kbd></button>
+              <button type="button" id="save-project" role="menuitem"><svg class="mi-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 3.5h10.5l2.5 2.5v10.5h-13z M6.5 3.5v4h6v-4 M6 16.5v-5h8v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="mi-text"><b data-en="Save">Enregistrer</b><small data-en="Downloads the project (.json)">Télécharge le projet (.json)</small></span><kbd>Ctrl S</kbd></button>
+              <div class="menu-sep" role="separator"></div>
+              <button type="button" id="report" role="menuitem"><svg class="mi-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 3h11v14h-11z M7 7h6 M7 10h6 M7 13h4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="mi-text"><b data-en="Report">Rapport</b><small data-en="Current case, printable (.html)">Cas affiché, imprimable (.html)</small></span></button>
+              <button type="button" id="export-csv" role="menuitem"><svg class="mi-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 4h13v12h-13z M3.5 8h13 M3.5 12h13 M8 4v12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="mi-text"><b data-en="Results">Résultats</b><small data-en="Station table (.csv)">Table des stations (.csv)</small></span></button>
+              <button type="button" id="export-springs" role="menuitem"><svg class="mi-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 10h3l1.5-4 3 8 3-8 1.5 4h3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="mi-text"><b data-en="Springs">Ressorts</b><small data-en="p-y and F-y curves at each node (.csv)">Courbes p-y et F-y à chaque nœud (.csv)</small></span></button>
+            </div></div>
+          <div class="qb-menu"><button type="button" class="menu-button" aria-haspopup="menu" aria-expanded="false"><svg class="mi-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h5 M12 6h5 M8.2 3v12.5h3.6V3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg><span data-en="Examples">Exemples</span><span class="caret" aria-hidden="true">▾</span></button>
+            <div class="menu-pop menu-examples" role="menu" id="examples-list"></div></div>
+          <div class="history"><button type="button" id="undo" title="" aria-label="Annuler (Ctrl Z)" data-en-label="Undo (Ctrl Z)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4L3.5 7.5 7 11 M3.8 7.5H12a4 4 0 0 1 0 8H8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" id="redo" title="" aria-label="Rétablir (Ctrl Y)" data-en-label="Redo (Ctrl Y)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l3.5 3.5L13 11 M16.2 7.5H8a4 4 0 0 0 0 8h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+          <input id="project-file" type="file" accept=".json,application/json" hidden>
+        </div>
+      </div>
+      <div class="input-tabs" role="tablist" aria-label="Données du modèle" data-en-label="Model input"><button type="button" role="tab" aria-controls="input-content" data-panel="pile" data-en="Pile">Pieu</button><button type="button" role="tab" aria-controls="input-content" data-panel="soil" data-en="Soils">Sols</button><button type="button" role="tab" aria-controls="input-content" data-panel="cases" data-en="Loads">Charges</button><button type="button" role="tab" aria-controls="input-content" data-panel="options" data-en="Options">Options</button></div>
+      <div id="input-content" role="tabpanel"></div>
+    </aside>
+    <section class="results" aria-labelledby="results-title"><h2 id="results-title" class="sr-only" data-en="Results">Résultats</h2>
+      <div class="result-toolbar"><nav class="case-band" id="case-band" aria-label="Cas de charge" data-en-label="Load cases"></nav><div id="status" role="status" aria-live="polite"></div></div>
+      <div class="structure-panel"><span id="load-caption"></span><b id="structure-name"></b></div>
+      <div id="error" class="error hidden" role="alert"></div>
+      <div class="metrics" id="metrics"></div>
+      <div class="chart-toolbar">
+        <div class="view-tabs" role="tablist" aria-label="Vue des résultats" data-en-label="Result view"><button type="button" role="tab" aria-controls="diagrams-view" data-view="diagrams" data-en="Diagrams">Diagrammes</button><button type="button" role="tab" aria-controls="curves-view" data-view="curves" data-en="p-y curves">Courbes p-y</button><button type="button" role="tab" aria-controls="table-view" data-view="table" data-en="Station table">Table des stations</button></div>
+        <div class="position-controls" id="diagrams-controls"><label><span data-en="Depth z">Profondeur z</span><input id="station" class="qb-num" type="text" inputmode="decimal" autocomplete="off"> m</label><input id="station-slider" type="range" min="0" step="any" aria-label="Profondeur depuis la tête" data-en-label="Depth from the head"></div>
+        <div class="position-controls hidden" id="curves-controls"><label><span data-en="Depth from ground">Profondeur depuis le terrain</span><input id="inspect-depth" class="qb-num" type="text" inputmode="decimal" autocomplete="off"> m</label><input id="inspect-slider" type="range" min="0" step="any" aria-label="Profondeur depuis le terrain" data-en-label="Depth from the ground line"></div>
+      </div>
+      <div id="diagrams-view" class="result-view" role="tabpanel"><div id="profiles" class="profiles"></div><div id="station-readout" class="station-readout"></div></div>
+      <div id="curves-view" class="result-view hidden" role="tabpanel"><div id="curve-content"></div></div>
+      <div id="table-view" class="result-view hidden" role="tabpanel"></div>
+      <div class="checks hidden" id="checks"></div>
+    </section>
+  </main>
+  <dialog id="replace-dialog"><form method="dialog"><h2 data-en="Unsaved changes">Modifications non enregistrées</h2><p data-en="Save the current project before replacing it?">Enregistrer le projet actuel avant de le remplacer ?</p><div class="dialog-actions"><button value="cancel" data-en="Cancel">Annuler</button><button value="discard" data-en="Discard">Ne pas enregistrer</button><button value="save" class="primary" data-en="Save">Enregistrer</button></div></form></dialog>
+  <dialog id="method-dialog" aria-labelledby="method-title"><div class="sp-head"><b id="method-title" data-en="Method and assumptions">Méthode et hypothèses</b><button type="button" class="icon-button" id="method-close" title="" aria-label="Fermer" data-en-label="Close">×</button></div><div id="method-view" class="method-body"></div></dialog>
+  <script>
+const QP_META={"version": "0.5", "date": "2026-12-28", "author": "Anthony Chéruel"};
+</script>
+  <script id="engine">
+'use strict';
+// Laterally loaded pile: Euler-Bernoulli beam on nonlinear p-y springs.
+// Units: m, kN, kN·m, kPa; E entered in GPa. No access to the page or the network.
+globalThis.PileEngine = (() => {
+  let language='fr';
+  const tr=(fr,en)=>language==='en'?en:fr;
+  function setLanguage(value){language=value==='en'?'en':'fr';}
+  // An error the load stepping may recover from carries a code; the message is for the user.
+  function failure(code,fr,en){const error=Error(tr(fr,en));error.code=code;return error;}
+  const COHESIVE=['clay','stiff_clay','iso_clay'],SOIL_LAWS=[...COHESIVE,'sand','reese_sand'],LAYER_TYPES=[...SOIL_LAWS,'weak_rock','linear','user'];
+  const PROJECT_KEYS=['schemaVersion','name','author','date','comment','L','free','D','section','E','t','I','water','n','tolerance','maxIterations','steps','regularization','layers','cases','N','mode','kind','layering','sections','momentCurve','curveN'];
+  const LAYER_KEYS=['name','top','bottom','type','gammaDry','gammaSat','suTop','suBottom','eps50','J','phi','k','multiplier','curves','kind','suAvg','qu','Erm','RQD','krm','ocrTop','ocrBottom','plasticity','gap','teRatio','alphaAvg','su0'];
+  function alphaLayers(c){const limit=Math.min(c.L-c.free,20*c.D);return c.layers.filter(l=>l?.top<limit&&l?.bottom>0);}
+  function defaults() { return {
+    schemaVersion:1,name:tr('Pieu dans argile et sable','Pile in clay and sand'),author:'',date:'',comment:'',
+    L:16,free:0,D:.8,section:'solid',E:30,t:.025,I:.02,water:2,n:60,tolerance:1e-7,maxIterations:80,steps:10,regularization:1e-4,
+    layers:[{name:tr('Argile molle','Soft clay'),top:0,bottom:6,type:'clay',gammaDry:18,gammaSat:20,suTop:35,suBottom:55,eps50:.01,J:.5,phi:32,k:20000,multiplier:1,curves:[]},
+      {name:tr('Sable','Sand'),top:6,bottom:16,type:'sand',gammaDry:18,gammaSat:20,suTop:50,suBottom:70,eps50:.01,J:.5,phi:34,k:30000,multiplier:1,curves:[]}],
+    cases:[{name:tr('H, tête libre','H, free head'),H:100,M:0,head:'free'},{name:tr('H, rotation bloquée','H, fixed rotation'),H:100,M:0,head:'fixed'},{name:'H + M',H:100,M:50,head:'free'}]
+  }; }
+  function validate(c) {
+    const errors=[], bad=(fr,en)=>errors.push(tr(fr,en));
+    const num=(x,label,min,max,strict=false)=>{
+      if(typeof x==='number'&&Number.isFinite(x)&&x>=min&&x<=max&&!(strict&&x===min))return;
+      const range=(strict?'> ':'≥ ')+min+', ≤ '+max;
+      bad(label+' hors limites ('+range+').',label+' out of range ('+range+').');
+    };
+    if(!c||typeof c!=='object'||Array.isArray(c))return {ok:false,errors:[tr('Projet : objet JSON attendu.','Project: JSON object expected.')]};
+    const keys=(o,allowed,label)=>{for(const k of Object.keys(o))if(!allowed.includes(k))bad(label+' : paramètre non pris en charge « '+k+' ».',label+': unsupported parameter “'+k+'”.');};
+    keys(c,PROJECT_KEYS,tr('Projet','Project'));
+    for(const k of ['name','author','date','comment']){
+      const max=k==='comment'?5000:200;
+      if(c[k]!==undefined&&(typeof c[k]!=='string'||c[k].length>max))bad(k+' : texte de '+max+' caractères au plus.',k+': text of at most '+max+' characters.');
+    }
+    if(typeof c.date==='string'&&c.date!==''){
+      const parsed=new Date(c.date+'T00:00:00Z');
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(c.date)||!Number.isFinite(parsed.getTime())||parsed.toISOString().slice(0,10)!==c.date)bad('Date : format AAAA-MM-JJ requis.','Date: YYYY-MM-DD required.');
+    }
+    if(c.schemaVersion!==1)bad('Version de projet non reconnue.','Unknown project version.');
+    num(c.L,tr('Longueur','Length'),0,1000,true);num(c.free,tr('Longueur libre','Free length'),0,c.L);
+    if(c.free>=c.L)bad('La longueur libre doit être inférieure à L.','The free length must be less than L.');
+    num(c.D,tr('Diamètre','Diameter'),0,100,true);num(c.E,tr('Module E','Modulus E'),0,1000,true);num(c.water,tr('Nappe','Water table'),0,10000);
+    if(!['solid','tube','custom'].includes(c.section))bad('Section inconnue.','Unknown section.');
+    if(c.section==='tube'){num(c.t,tr('Épaisseur','Thickness'),0,c.D/2,true);if(c.t>=c.D/2)bad('Le tube exige 0 < t < D/2.','A tube needs 0 < t < D/2.');}
+    if(c.section==='custom')num(c.I,tr('Inertie I','Inertia I'),0,1e8,true);
+    num(c.n,tr('Nombre d’éléments','Number of elements'),4,400);
+    if(!Number.isInteger(c.n))bad('Le nombre d’éléments doit être entier.','The number of elements must be an integer.');
+    num(c.tolerance,tr('Tolérance','Tolerance'),1e-10,1e-3);num(c.maxIterations,tr('Itérations','Iterations'),1,300);num(c.steps,tr('Paliers','Load steps'),1,100);
+    if(!Number.isInteger(c.maxIterations)||!Number.isInteger(c.steps))bad('Itérations et paliers : entiers requis.','Iterations and load steps must be integers.');
+    num(c.regularization,tr('Régularisation (fraction de y50)','Regularization (fraction of y50)'),1e-8,.01);
+    if(c.N!==undefined)num(c.N,tr('N axial','Axial N'),-1e8,1e8);
+    if(c.layering!==undefined&&!['none','georgiadis'].includes(c.layering))bad('Correction multicouche inconnue.','Unknown layering correction.');
+    function bending(points,label){
+      if(!Array.isArray(points)||points.length<2||points.length>500){bad(label+' : 2 à 500 points [courbure, moment] requis.',label+': 2 to 500 [curvature, moment] points required.');return;}
+      let x=-1,m=-1;
+      for(const p of points){
+        if(!Array.isArray(p)||p.length!==2){bad(label+' : point invalide.',label+': invalid point.');continue;}
+        num(p[0],label+tr(', courbure (1/m)',', curvature (1/m)'),0,10);num(p[1],label+tr(', moment (kN·m)',', moment (kN·m)'),0,1e9);
+        if(p[0]<=x||p[1]<m)bad(label+' : courbures croissantes et moments non décroissants requis.',label+': increasing curvatures and non-decreasing moments required.');
+        x=p[0];m=p[1];
+      }
+      if(points[0]?.[0]!==0||points[0]?.[1]!==0)bad(label+' : premier point [0, 0] requis.',label+': the first point must be [0, 0].');
+      if(!(points[1]?.[1]>0))bad(label+' : première pente positive requise.',label+': the first slope must be positive.');
+    }
+    if(c.momentCurve!==undefined){bending(c.momentCurve,tr('Loi M–κ','M–κ law'));num(c.curveN,tr('N de la loi M–κ','N of the M–κ law'),-1e8,1e8);}
+    if(c.sections!==undefined){
+      if(!Array.isArray(c.sections)||!c.sections.length||c.sections.length>30)bad('Rigidité variable : 1 à 30 tronçons requis.','Variable stiffness: 1 to 30 segments required.');
+      else {
+        let end=0;
+        for(const s of c.sections){
+          if(!s||typeof s!=='object'){bad('Tronçon invalide.','Invalid segment.');continue;}
+          keys(s,['top','bottom','EI','momentCurve','curveN'],tr('Tronçon','Segment'));
+          num(s.top,tr('Haut du tronçon','Segment top'),0,c.L);num(s.bottom,tr('Bas du tronçon','Segment bottom'),0,c.L);num(s.EI,tr('EI du tronçon (kN·m²)','Segment EI (kN·m²)'),0,1e14,true);
+          if(Math.abs(s.top-end)>1e-8||s.bottom<=s.top)bad('Les tronçons doivent se suivre depuis la tête.','Segments must follow each other from the head.');
+          end=s.bottom;
+          if(s.momentCurve!==undefined){bending(s.momentCurve,tr('Loi M–κ du tronçon','Segment M–κ law'));num(s.curveN,tr('N de la loi M–κ du tronçon','N of the segment M–κ law'),-1e8,1e8);}
+        }
+        if(Math.abs(end-c.L)>1e-8)bad('Les tronçons doivent couvrir toute la longueur L.','Segments must cover the whole length L.');
+      }
+      if(c.momentCurve!==undefined)bad('Avec des tronçons, saisir la loi M–κ dans chaque tronçon.','With segments, enter the M–κ law in each segment.');
+    }
+    for(const key of ['mode','kind'])if(c[key]!==undefined&&c[key]!=='static')bad('Seul le chargement statique est pris en charge.','Only static loading is supported.');
+    if(!Array.isArray(c.layers)||!c.layers.length||c.layers.length>30)bad('Le profil exige 1 à 30 couches.','The profile needs 1 to 30 layers.');
+    else {
+      let bottom=0;
+      c.layers.forEach((l,i)=>{
+        const lab=tr('Couche ','Layer ')+(i+1);
+        if(!l||typeof l!=='object'){bad(lab+' invalide.',lab+' is invalid.');return;}
+        const at=(x,fr,en,...range)=>num(x,lab+', '+tr(fr,en),...range);
+        const wrong=(fr,en)=>bad(lab+' : '+fr,lab+': '+en);
+        keys(l,LAYER_KEYS,lab);
+        if(l.name!==undefined&&(typeof l.name!=='string'||l.name.length>200))wrong('nom de 200 caractères au plus.','name of at most 200 characters.');
+        at(l.top,'haut','top',0,10000);at(l.bottom,'bas','bottom',0,10000,true);
+        if(Math.abs(l.top-bottom)>1e-8||l.bottom<=l.top)wrong('les couches doivent se suivre depuis le terrain.','layers must follow each other from the ground line.');
+        bottom=l.bottom;
+        at(l.gammaDry,'γ total','total γ',0,100);at(l.gammaSat,'γ saturé','saturated γ',9.81,100,true);at(l.multiplier,'multiplicateur p','p-multiplier',0,10,true);
+        if(!LAYER_TYPES.includes(l.type))wrong('modèle de sol inconnu.','unknown soil model.');
+        if(c.layering==='georgiadis'&&!SOIL_LAWS.includes(l.type))wrong('la correction de Georgiadis ne s’applique pas aux roches, aux ressorts linéaires et aux courbes saisies.','the Georgiadis correction does not apply to rock, linear springs or user curves.');
+        if(l.kind!==undefined&&l.kind!=='static')wrong('chargement cyclique non pris en charge.','cyclic loading is not supported.');
+        if(['clay','stiff_clay'].includes(l.type)){at(l.suTop,'Su haut','Su top',0,10000,true);at(l.suBottom,'Su bas','Su bottom',0,10000,true);at(l.eps50,'ε50','ε50',0,.1,true);if(l.type==='clay')at(l.J,'J','J',.25,.5);}
+        if(l.type==='stiff_clay'){
+          if(l.suAvg!==undefined)at(l.suAvg,'Su moyen (0 = calculé)','average Su (0 = computed)',0,10000);
+          if(!(l.suAvg>0)&&c.layers.slice(0,i).some(a=>!COHESIVE.includes(a?.type)))wrong('Su moyen à saisir sous une couche non cohésive.','enter the average Su below a cohesionless layer.');
+        }
+        if(['sand','reese_sand'].includes(l.type)){at(l.phi,'φ′','φ′',20,45);at(l.k,'k','k',0,1e9,true);}
+        if(l.type==='iso_clay'){
+          at(l.suTop,'Su DSS haut','Su DSS top',0,10000,true);at(l.suBottom,'Su DSS bas','Su DSS bottom',0,10000,true);
+          at(l.ocrTop,'OCR haut','OCR top',.1,10);at(l.ocrBottom,'OCR bas','OCR bottom',.1,10);at(l.plasticity,'Ip (%)','PI (%)',0,100);
+          if(!['yes','no'].includes(l.gap))wrong('choisir avec ou sans décollement.','choose with or without gapping.');
+          at(l.teRatio,'Su TE / DSS','Su TE / DSS',.1,1.5);at(l.alphaAvg??0,'α moyen (0 = calculé)','average α (0 = computed)',0,1);at(l.su0??0,'Su DSS au terrain (0 = calculé)','Su DSS at the ground line (0 = computed)',0,10000);
+          if(!(l.alphaAvg>0)&&l.top<c.L-c.free&&alphaLayers(c).some(a=>!COHESIVE.includes(a?.type)))wrong('α moyen à saisir pour un profil mixte.','enter the average α for a mixed profile.');
+          if(!(l.su0>0)&&!COHESIVE.includes(c.layers[0]?.type))wrong('Su DSS au terrain à saisir sous un sol non cohésif.','enter Su DSS at the ground line below a cohesionless soil.');
+        }
+        if(l.type==='linear')at(l.k,'K (kN/m²)','K (kN/m²)',0,1e9,true);
+        if(l.type==='weak_rock'){
+          at(l.qu,'qu','qu',0,1e6,true);at(l.Erm,'Erm','Erm',0,1e9,true);at(l.RQD,'RQD','RQD',0,100);at(l.krm,'krm','krm',.00005,.0005);
+          let start=i;while(start>0&&c.layers[start-1]?.type==='weak_rock')start--;
+          const xr=Math.min(3*c.D,Math.max(0,Math.min(l.bottom,c.L-c.free)-c.layers[start]?.top));
+          const ratio=(1-2*l.RQD/300)*l.qu*c.D*Math.min(1+1.4*xr/c.D,5.2)/(l.Erm*Math.min(100+400*xr/(3*c.D),500));
+          if(ratio>16*l.krm*c.D)wrong('Erm trop faible pour qu et krm : la branche élastique dépasse le plateau.','Erm too low for qu and krm: the elastic branch runs past the plateau.');
+        }
+        if(l.type==='user'){
+          if(!Array.isArray(l.curves)||l.curves.length<2||l.curves.length>100)wrong('2 à 100 courbes p-y à des profondeurs distinctes requises.','2 to 100 p-y curves at distinct depths required.');
+          else {
+            let prev=-Infinity;
+            l.curves.forEach(r=>{
+              if(!r||typeof r!=='object'){wrong('courbe invalide.','invalid curve.');return;}
+              keys(r,['z','points'],lab);
+              at(r.z,'profondeur de courbe','curve depth',0,10000);if(r.z<=prev)wrong('profondeurs de courbes croissantes requises.','curve depths must increase.');prev=r.z;
+              if(!Array.isArray(r.points)||r.points.length<2||r.points.length>1000){wrong('2 à 1000 points par courbe requis.','2 to 1000 points per curve required.');return;}
+              let py=-Infinity,pp=-Infinity;
+              r.points.forEach((p,q)=>{
+                if(!Array.isArray(p)||p.length!==2){wrong('point [y, p] requis.','[y, p] point required.');return;}
+                at(p[0],'y','y',0,100);at(p[1],'p','p',0,1e9);
+                if(p[0]<=py||p[1]<pp)wrong('y croissant et p non décroissant requis.','increasing y and non-decreasing p required.');
+                if(q===0&&(p[0]!==0||p[1]!==0))wrong('le premier point doit être [0, 0].','the first point must be [0, 0].');
+                py=p[0];pp=p[1];
+              });
+              if(r.points[1]?.[1]===0&&r.points.some(p=>p?.[1]>0))wrong('première pente positive requise, sauf pour une courbe nulle.','the first slope must be positive, except for a zero curve.');
+            });
+            if(l.curves[0]?.z>l.top||l.curves.at(-1)?.z<Math.min(l.bottom,c.L-c.free))wrong('les courbes doivent couvrir toute la couche.','the curves must cover the whole layer.');
+          }
+        }
+      });
+      if(bottom<c.L-c.free-1e-8)bad('Le profil de sol doit couvrir toute la longueur fichée.','The soil profile must cover the whole embedded length.');
+    }
+    if(!Array.isArray(c.cases)||!c.cases.length||c.cases.length>20)bad('Le projet exige 1 à 20 cas.','The project needs 1 to 20 load cases.');
+    else c.cases.forEach((a,i)=>{
+      const lab=tr('Cas ','Case ')+(i+1);
+      if(!a||typeof a!=='object'){bad(lab+' invalide.',lab+' is invalid.');return;}
+      const at=(x,fr,en,...range)=>num(x,lab+', '+tr(fr,en),...range);
+      const wrong=(fr,en)=>bad(lab+' : '+fr,lab+': '+en);
+      keys(a,['name','H','M','head','N','kind','yHead','thetaHead','distributed','soilMovement'],lab);
+      if(a.name!==undefined&&(typeof a.name!=='string'||a.name.length>200))wrong('nom de 200 caractères au plus.','name of at most 200 characters.');
+      at(a.H,'H','H',-1e7,1e7);at(a.M,'M','M',-1e8,1e8);
+      if(!['free','fixed','displacement','clamped'].includes(a.head))wrong('condition en tête inconnue.','unknown head condition.');
+      if(['displacement','clamped'].includes(a.head))at(a.yHead,'déplacement en tête (m)','head displacement (m)',-100,100);
+      else if(a.yHead!==undefined&&a.yHead!==0)wrong('un déplacement en tête exige la condition correspondante.','a head displacement needs the matching head condition.');
+      if(['fixed','clamped'].includes(a.head))at(a.thetaHead??0,'rotation en tête (rad)','head rotation (rad)',-10,10);
+      else if(a.thetaHead!==undefined&&a.thetaHead!==0)wrong('une rotation en tête exige la condition correspondante.','a head rotation needs the matching head condition.');
+      if(a.distributed!==undefined){
+        if(!Array.isArray(a.distributed)||a.distributed.length>20)wrong('20 charges réparties au plus.','at most 20 distributed loads.');
+        else {
+          let end=0;
+          a.distributed.forEach(q=>{
+            if(!q||typeof q!=='object'||Array.isArray(q)){wrong('charge répartie invalide.','invalid distributed load.');return;}
+            keys(q,['top','bottom','qTop','qBottom'],lab);
+            at(q.top,'haut de la charge','load top',0,c.L);at(q.bottom,'bas de la charge','load bottom',0,c.L);
+            at(q.qTop,'q haut (kN/m)','q top (kN/m)',-1e6,1e6);at(q.qBottom,'q bas (kN/m)','q bottom (kN/m)',-1e6,1e6);
+            if(q.bottom<=q.top||q.top<end)wrong('charges réparties ordonnées et sans chevauchement requises.','distributed loads must be ordered and must not overlap.');
+            end=q.bottom;
+          });
+        }
+      }
+      if(a.soilMovement!==undefined){
+        if(!Array.isArray(a.soilMovement)||a.soilMovement.length>100||a.soilMovement.length===1)wrong('mouvement du sol : 2 à 100 points requis.','soil movement: 2 to 100 points required.');
+        else {
+          let prev=-1;
+          a.soilMovement.forEach(p=>{
+            if(!Array.isArray(p)||p.length!==2){wrong('mouvement du sol : point [profondeur, u] requis.','soil movement: [depth, u] point required.');return;}
+            at(p[0],'profondeur du mouvement','movement depth',0,c.L-c.free);at(p[1],'déplacement du sol (m)','soil displacement (m)',-100,100);
+            if(p[0]<=prev)wrong('mouvement du sol : profondeurs croissantes requises.','soil movement: depths must increase.');
+            prev=p[0];
+          });
+          if(a.soilMovement.length&&(a.soilMovement[0]?.[0]!==0||Math.abs(a.soilMovement.at(-1)?.[0]-(c.L-c.free))>1e-8))wrong('le mouvement du sol doit aller du terrain à la pointe.','the soil movement must run from the ground line to the toe.');
+        }
+      }
+      if(a.N!==undefined)at(a.N,'N axial','axial N',-1e8,1e8);
+      const axial=a.N??c.N??0;
+      for(const s of c.sections||[c])if(s?.momentCurve&&s.curveN!==axial)wrong('la loi M–κ doit être établie pour le même N que le cas.','the M–κ law must be established for the same N as the case.');
+      if(a.kind!==undefined&&a.kind!=='static')wrong('seul le chargement statique est pris en charge.','only static loading is supported.');
+    });
+    return {ok:!errors.length,errors};
+  }
+  function sigma(depth,c){let sig=0;for(const l of c.layers){const b=Math.min(depth,l.bottom),a=l.top;if(b<=a)continue;const dry=Math.max(0,Math.min(b,c.water)-a),wet=(b-a)-dry;sig+=dry*l.gammaDry+wet*(l.gammaSat-9.81);}return sig;}
+  function suAverage(depth,c){let total=0;for(const l of c.layers){const h=Math.min(depth,l.bottom)-l.top;if(h<=0)continue;total+=l.suTop*h+.5*(l.suBottom-l.suTop)*h*h/(l.bottom-l.top);}return total/depth;}
+  function layerAt(depth,c){return c.layers.find(l=>depth>=l.top-1e-10&&depth<l.bottom-1e-10)||c.layers.at(-1);}
+  function rockTop(l,c){let i=c.layers.indexOf(l);while(i>0&&c.layers[i-1].type==='weak_rock')i--;return c.layers[i].top;}
+  const isoP=[0,.05,.2,.3,.4,.5,.6,.7,.8,.9,.975,1];
+  // y/D at the resistance levels above, for OCR <= 2, 4 and 10 (Jeanjean et al. 2017, ISO 19901-4).
+  // First block: Ip > 30; second block: Ip <= 30.
+  const isoY=[[[0,.0003,.003,.0053,.009,.014,.022,.032,.05,.082,.15,.25],[0,.0004,.004,.008,.015,.024,.036,.055,.084,.14,.23,.3],[0,.0005,.005,.011,.021,.034,.052,.078,.12,.19,.3,.4]],[[0,.0001,.001,.0018,.003,.0048,.0073,.011,.017,.027,.05,.083],[0,.0002,.002,.004,.0075,.012,.018,.027,.042,.07,.11,.15],[0,.0003,.0033,.0073,.014,.023,.035,.052,.08,.13,.2,.27]]];
+  const sandAs=[[0,2.88],[.5,2.497],[1,2.113],[1.5,1.73],[2,1.47],[2.5,1.24],[3,1.05],[3.5,.95],[4,.9],[4.5,.88],[5,.88]];
+  // Reese, Cox and Koop (1974), static loading: As above, Bs below, digitized from a reproduction of the curve.
+  const sandBs=[[0,2.2],[.25,2.06058],[.5,1.90901],[.75,1.75706],[1,1.6062],[1.25,1.45879],[1.5,1.31352],[1.75,1.19816],[2,1.0946],[2.25,.99472],[2.5,.89609],[2.75,.7974],[3,.71742],[3.25,.65983],[3.5,.61231],[3.75,.56916],[4,.54395],[4.25,.52071],[4.5,.50443],[4.75,.5],[5,.5]];
+  function tableValue(x,points){if(x>=points.at(-1)[0])return points.at(-1)[1];let i=1;while(x>points[i][0])i++;return points[i-1][1]+(points[i][1]-points[i-1][1])*(x-points[i-1][0])/(points[i][0]-points[i-1][0]);}
+  function strength(depth,l){return l.suTop+(l.suBottom-l.suTop)*Math.max(0,Math.min(1,(depth-l.top)/(l.bottom-l.top)));}
+  function isoPoints(depth,l,c,pu){const ocr=l.ocrTop+(l.ocrBottom-l.ocrTop)*Math.max(0,Math.min(1,(depth-l.top)/(l.bottom-l.top))),j=ocr<=4?0:1,t=Math.max(0,Math.min(1,(ocr-(j?4:2))/(j?6:2))),columns=isoY[l.plasticity>30?0:1];return isoP.map((p,i)=>[(columns[j][i]*(1-t)+columns[j+1][i]*t)*c.D,p*pu]);}
+  function integral(fn,a,b,n=100){let sum=fn(a)+fn(b);for(let i=1;i<n;i++)sum+=(i%2?4:2)*fn(a+(b-a)*i/n);return sum*(b-a)/(3*n);}
+  const soilCache=new WeakMap();
+  function prepareSoil(c){
+    if(c._soil)return c;
+    if(c.layering!=='georgiadis'&&!c.layers.some(l=>l.type==='iso_clay'))return c;
+    if(c.layering==='georgiadis'&&c.layers.some(l=>!['clay','stiff_clay','sand','reese_sand','iso_clay'].includes(l.type)))throw failure('input','La correction de Georgiadis ne s’applique pas aux roches, aux ressorts linéaires et aux courbes saisies.','The Georgiadis correction does not apply to rock, linear springs or user curves.');
+    const key=JSON.stringify([c.D,c.L,c.free,c.water,c.layering,c.layers.map(({curves,...l})=>l)]),cached=soilCache.get(c);if(cached?.key===key)return cached.value;
+    const context={...c,_soil:{depths:c.layers.map(l=>l.top),alpha:0}};
+    if(c.layers.some(l=>l.type==='iso_clay')&&alphaLayers(c).every(l=>['clay','stiff_clay','iso_clay'].includes(l.type))){
+      const limit=Math.min(c.L-c.free,20*c.D);let sum=0;
+      for(const l of alphaLayers(c)){const b=Math.min(limit,l.bottom);if(b<=l.top)continue;
+        sum+=integral(x=>{const sig=sigma(x,c);if(!sig)return 0;const psi=strength(x,l)/sig;return Math.min(1,.5*Math.pow(psi,psi<=1?-.5:-.25));},l.top,b,200);}
+      context._soil.alpha=sum/limit;
+    }
+    if(c.layering==='georgiadis'){
+      let force=0;
+      for(let i=0;i<c.layers.length;i++){
+        const l=c.layers[i];if(i){
+          const material={...l,top:0,bottom:10000,suBottom:l.suTop,ocrBottom:l.ocrTop},homogeneous={...context,layers:[material]};
+          const sum=h=>integral(x=>rawCurve(0,x,homogeneous,x,material).pu,0,h);
+          let high=Math.max(l.top,1);while(sum(high)<force){high*=2;if(high>10000)throw failure('input','Profondeur équivalente de Georgiadis introuvable.','No Georgiadis equivalent depth found.');}
+          let low=0;for(let j=0;j<40;j++){const m=(low+high)/2;if(sum(m)<force)low=m;else high=m;}context._soil.depths[i]=(low+high)/2;
+        }
+        const end=Math.min(l.bottom,c.L-c.free);if(end>l.top)force+=integral(x=>rawCurve(0,x,context,context._soil.depths[i]+x-l.top,l).pu,l.top,end);
+      }
+    }
+    soilCache.set(c,{key,value:context});return context;
+  }
+  function interpolate(y,points){
+    const a=Math.abs(y);if(a>points.at(-1)[0]+1e-12)throw failure('domain','Déplacement au-delà du dernier point d’une courbe saisie : ajouter des points.','Displacement past the last point of a user curve: add points.');
+    let j=1;while(j<points.length-1&&a>points[j][0])j++;
+    const [x0,p0]=points[j-1],[x1,p1]=points[j],tangent=(p1-p0)/(x1-x0);
+    return {p:Math.sign(y)*(p0+tangent*(a-x0)),tangent,pu:points.at(-1)[1]};
+  }
+  function curve(y,depth,c){
+    if(!Number.isFinite(y)||!Number.isFinite(depth))throw failure('input','Déplacement ou profondeur invalide.','Invalid displacement or depth.');
+    if(depth<0)return {p:0,tangent:0,pu:0,sigma:0,layer:''};
+    if(depth>c.L-c.free+1e-8)throw failure('input','Profondeur sous la pointe du pieu.','Depth below the pile toe.');
+    c=prepareSoil(c);const l=layerAt(depth,c),x=(c._soil?.depths[c.layers.indexOf(l)]??l.top)+depth-l.top;
+    return rawCurve(y,depth,c,x,l);
+  }
+  function rawCurve(y,depth,c,x,l){
+    const sig=sigma(depth,c),mult=l.multiplier,a=Math.abs(y);let p=0,tangent=0,pu=0,y50,yrm,yA,transitions=[],points;
+    const sigEquivalent=depth>0?sig*x/depth:0;
+    if(['clay','stiff_clay'].includes(l.type)){
+      const su=l.suTop+(l.suBottom-l.suTop)*(depth-l.top)/(l.bottom-l.top);
+      const stiff=l.type==='stiff_clay',average=stiff?(l.suAvg>0?l.suAvg:depth>0?suAverage(depth,c):su):su,power=stiff?.25:1/3,limit=stiff?16:8,J=stiff?.5:l.J;
+      const corrected=c.layering==='georgiadis';
+      pu=Math.min((3+(corrected?sigEquivalent/average:sig/average)+J*x/c.D)*su*c.D,9*su*c.D);y50=2.5*l.eps50*c.D;
+      {
+        const cut=c.regularization*y50,slope=.5*pu*Math.pow(c.regularization,power)/cut;transitions=[cut,limit*y50];
+        if(a<=cut){p=slope*y;tangent=slope;}
+        else if(a<limit*y50){p=Math.sign(y)*.5*pu*Math.pow(a/y50,power);tangent=.5*power*pu/y50*Math.pow(a/y50,power-1);}
+        else {p=Math.sign(y)*pu;tangent=0;}
+      }
+    }else if(['sand','reese_sand'].includes(l.type)){
+      const r=Math.PI/180,phi=l.phi*r,beta=(45+l.phi/2)*r,b=.4,tb=Math.tan(beta),tm=Math.tan(beta-phi),th=Math.tan(phi/2),ta=Math.tan((45-l.phi/2)*r);
+      const C1=b*Math.tan(phi)*Math.sin(beta)/(tm*Math.cos(phi/2))+tb**2*th/tm+b*tb*(Math.tan(phi)*Math.sin(beta)-th);
+      const C2=tb/tm-ta**2,C3=b*Math.tan(phi)*tb**4+ta**2*(tb**8-1),ps=Math.min(C3*sig*c.D,(l.type==='reese_sand'?sigEquivalent:sig)*(C1*x+C2*c.D)),K=l.k*x;
+      if(l.type==='sand'){
+        pu=Math.max(.9,3-.8*x/c.D)*ps;
+        if(pu>0){const v=Math.tanh(K*y/pu);p=pu*v;tangent=K*(1-v*v);}
+      }else {
+        const As=tableValue(x/c.D,sandAs),Bs=tableValue(x/c.D,sandBs),ym=c.D/60,yu=3*c.D/80,pm=Bs*ps;pu=As*ps;
+        if(pu>0&&K>0){
+          const slope=(pu-pm)/(yu-ym),power=slope*ym/pm,C=pm/Math.pow(ym,power),yk=Math.pow(C/K,1/(1-power));
+          transitions=[ym,yu,yk,(pm-slope*ym)/(K-slope),pu/K].filter(v=>Number.isFinite(v)&&v>0&&v<=Math.max(yu,pu/K));
+          let envelope,gradient;if(a<ym){envelope=C*Math.pow(a,power);gradient=a?power*envelope/a:Infinity;}else if(a<yu){envelope=pm+slope*(a-ym);gradient=slope;}else {envelope=pu;gradient=0;}
+          if(K*a<=envelope){p=K*y;tangent=K;}else {p=Math.sign(y)*envelope;tangent=gradient;}
+        }
+      }
+    }else if(l.type==='iso_clay'){
+      const su=strength(depth,l),su0=l.su0>0?l.su0:c.layers[0].suTop,alpha=l.alphaAvg>0?l.alphaAvg:c._soil.alpha,npd=9+3*alpha;
+      const slope=depth>0?Math.max(0,(su-su0)/depth):Math.max(0,(l.suBottom-l.suTop)/(l.bottom-l.top)),lambda=slope>0?su0/(slope*c.D):Infinity,d=Math.max(14.5,16.8-2.3*Math.log10(lambda));
+      const npo=Math.min(npd,11+alpha-8.78*Math.pow(Math.max(0,1-Math.pow(x/(d*c.D),.6)),1.35)),np=l.gap==='yes'?Math.min(npd,npo+sig/su):Math.min(npd,2*npo);
+      const cw=1+(l.teRatio-1)*(npd-np)/(npd-(2.22+alpha)),ncor=l.gap==='yes'&&np<npd?Math.min(npd,cw*npo+sig/su):np;
+      pu=ncor*su*c.D;points=isoPoints(depth,l,c,pu);transitions=points.map(p=>p[0]);
+      if(a>=points.at(-1)[0]){p=Math.sign(y)*pu;tangent=0;}else {const law=interpolate(y,points);p=law.p;tangent=law.tangent;}
+    }else if(l.type==='linear'){
+      pu=null;p=l.k*y;tangent=l.k;
+    }else if(l.type==='weak_rock'){
+      const xr=depth-rockTop(l,c),alpha=1-2*l.RQD/300,Kir=l.Erm*Math.min(100+400*xr/(3*c.D),500);
+      pu=alpha*l.qu*c.D*Math.min(1+1.4*xr/c.D,5.2);yrm=l.krm*c.D;yA=Math.pow(pu/(2*Math.pow(yrm,.25)*Kir),4/3);transitions=[yA,16*yrm];
+      if(a<=yA){p=Kir*y;tangent=Kir;}
+      else if(a<16*yrm){p=Math.sign(y)*.5*pu*Math.pow(a/yrm,.25);tangent=pu/(8*yrm)*Math.pow(a/yrm,-.75);}
+      else {p=Math.sign(y)*pu;tangent=0;}
+    }else if(l.type==='user'){
+      const cs=l.curves;if(depth<cs[0].z-1e-10||depth>cs.at(-1).z+1e-10)throw failure('input','Profondeur non couverte par les courbes saisies.','Depth not covered by the user curves.');
+      let j=1;while(j<cs.length-1&&depth>cs[j].z)j++;
+      const t=(depth-cs[j-1].z)/(cs[j].z-cs[j-1].z);
+      if(t<=1e-12||t>=1-1e-12){const exact=interpolate(y,cs[t<=1e-12?j-1:j].points);p=exact.p;tangent=exact.tangent;pu=exact.pu;}
+      else {const lo=interpolate(y,cs[j-1].points),hi=interpolate(y,cs[j].points);p=lo.p+(hi.p-lo.p)*t;tangent=lo.tangent+(hi.tangent-lo.tangent)*t;pu=lo.pu+(hi.pu-lo.pu)*t;}
+    }else throw failure('input','Modèle de sol inconnu.','Unknown soil model.');
+    return {p:p*mult,tangent:tangent*mult,pu:pu===null?null:pu*mult,y50,yrm,yA,transitions,points,sigma:sig,equivalentDepth:x,layer:l.name||l.type};
+  }
+  function tableEnergy(value,points){
+    const y=Math.abs(value);let sum=0;
+    for(let i=1;i<points.length&&y>points[i-1][0];i++){
+      const [a,p]=points[i-1],[b,q]=points[i],h=Math.min(y,b)-a;
+      sum+=p*h+(q-p)*h*h/(2*(b-a));
+    }return sum;
+  }
+  function soilEnergy(y,depth,c){
+    const l=layerAt(depth,c);if(l.type==='linear')return .5*l.k*y*y*l.multiplier;
+    let j=1;while(j<l.curves.length-1&&depth>l.curves[j].z)j++;
+    const a=l.curves[j-1],b=l.curves[j],t=(depth-a.z)/(b.z-a.z);
+    return ((1-t)*tableEnergy(y,a.points)+t*tableEnergy(y,b.points))*l.multiplier;
+  }
+  function shape(t,h){return [1-3*t*t+2*t**3,h*(t-2*t*t+t**3),3*t*t-2*t**3,h*(-t*t+t**3)];}
+  function rotation(t,h){return [(-6*t+6*t*t)/h,1-4*t+3*t*t,(6*t-6*t*t)/h,-2*t+3*t*t];}
+  function curvature(t,h){return [(-6+12*t)/h**2,(-4+6*t)/h,(6-12*t)/h**2,(-2+6*t)/h];}
+  function sectionAt(z,c,EI){return c.sections?.find(s=>z>=s.top-1e-10&&z<s.bottom-1e-10)||c.sections?.at(-1)||{EI,momentCurve:c.momentCurve,curveN:c.curveN};}
+  function bendingLaw(kappa,s){
+    if(!s.momentCurve)return {M:s.EI*kappa,tangent:s.EI,EI:s.EI};
+    if(Math.abs(kappa)>s.momentCurve.at(-1)[0]+1e-12)throw failure('domain','Courbure au-delà du dernier point de la loi M–κ.','Curvature past the last point of the M–κ law.');
+    const law=interpolate(kappa,s.momentCurve);return {M:law.p,tangent:law.tangent,EI:kappa?law.p/kappa:law.tangent};
+  }
+  function dot(a,b){let x=0;for(let i=0;i<a.length;i++)x+=a[i]*b[i];return x;}
+  // Banded Cholesky (half-bandwidth 3) with diagonal scaling.
+  function linear(K,f,free){
+    const n=free.length,L=Array.from({length:n},()=>new Float64Array(n)),v=new Float64Array(n),u=new Float64Array(f.length),scale=free.map(i=>Math.sqrt(K[i][i]));
+    if(scale.some(s=>!(s>0)||!Number.isFinite(s)))throw failure('unstable','Pieu instable : flambement sous N ou résistance du sol épuisée.','Unstable pile: buckling under N or soil resistance exhausted.');
+    for(let i=0;i<n;i++){
+      for(let j=Math.max(0,i-3);j<=i;j++){
+        let a=K[free[i]][free[j]]/(scale[i]*scale[j]);for(let k=Math.max(0,i-3,j-3);k<j;k++)a-=L[i][k]*L[j][k];
+        if(i===j){if(!(a>1e-14)||!Number.isFinite(a))throw failure('unstable','Pieu instable : flambement sous N ou résistance du sol épuisée.','Unstable pile: buckling under N or soil resistance exhausted.');L[i][j]=Math.sqrt(a);}else L[i][j]=a/L[j][j];
+      }
+      let a=f[free[i]]/scale[i];for(let k=Math.max(0,i-3);k<i;k++)a-=L[i][k]*v[k];v[i]=a/L[i][i];
+    }
+    for(let i=n-1;i>=0;i--){let a=v[i];for(let k=i+1;k<Math.min(n,i+4);k++)a-=L[k][i]*u[free[k]];u[free[i]]=a/L[i][i];}for(let i=0;i<n;i++)u[free[i]]/=scale[i];return u;
+  }
+  function soilMovement(depth,load){
+    const points=load.soilMovement||[];if(depth<0||!points.length)return 0;
+    if(depth<points[0][0]-1e-8||depth>points.at(-1)[0]+1e-8)throw failure('input','Profondeur non couverte par le mouvement du sol.','Depth not covered by the soil movement.');
+    let i=1;while(i<points.length-1&&depth>points[i][0])i++;
+    const [z0,u0]=points[i-1],[z1,u1]=points[i];return u0+(u1-u0)*(depth-z0)/(z1-z0);
+  }
+  function distributedAt(z,load){const q=(load.distributed||[]).find(q=>z>=q.top&&z<=q.bottom);return q?q.qTop+(q.qBottom-q.qTop)*(z-q.top)/(q.bottom-q.top):0;}
+  function distributedIntegral(z,load){
+    let force=0,moment=0;for(const q of load.distributed||[]){const h=Math.max(0,Math.min(z,q.bottom)-q.top),s=(q.qBottom-q.qTop)/(q.bottom-q.top),f=q.qTop*h+s*h*h/2;force+=f;moment+=q.top*f+q.qTop*h*h/2+s*h**3/3;}return {force,moment};
+  }
+  function mesh(c,n,load){
+    const physical=[0,c.L,c.free,c.free+c.water].concat(c.layers.flatMap(l=>[c.free+l.top,c.free+l.bottom,...(l.type==='user'?l.curves.map(q=>c.free+q.z):[])]),(c.sections||[]).flatMap(s=>[s.top,s.bottom]),(load.distributed||[]).flatMap(q=>[q.top,q.bottom]),(load.soilMovement||[]).map(p=>c.free+p[0])).filter(a=>a>=0&&a<=c.L).sort((a,b)=>a-b),z=[];
+    for(const a of physical){if(z.length&&a-z.at(-1)<=1e-12*c.L)continue;if(z.length&&a-z.at(-1)<1e-7*c.L)throw failure('input','Deux interfaces sont trop proches l’une de l’autre.','Two interfaces are too close to each other.');z.push(a);}
+    // Keep physical stations; omit uniform nodes that create slivers beside them.
+    for(let i=1;i<n;i++){const a=i*c.L/n;if(!z.some(b=>Math.abs(a-b)<c.L/n/4))z.push(a);}return z.sort((a,b)=>a-b);
+  }
+  function solve(c,caseIndex=0,nOverride){
+    if(nOverride!==undefined)c={...c,n:nOverride};const valid=validate(c);if(!valid.ok){const error=Error(valid.errors.join('\n'));error.code='input';throw error;};
+    if(!Number.isInteger(caseIndex)||!c.cases[caseIndex])throw failure('input','Cas de charge inconnu.','Unknown load case.');
+    const input=c;c=prepareSoil(c);
+    const load=c.cases[caseIndex],z=mesh(c,c.n,load),count=z.length,size=2*count;
+    const denseBytes=4*size*size*8;
+    if(count-1>600||denseBytes>64*1024*1024)throw failure('input','Maillage trop grand : '+(count-1)+' éléments, limite 600. Réduire n ou le nombre d’interfaces.','Mesh too large: '+(count-1)+' elements, limit 600. Reduce n or the number of interfaces.');
+    const I=c.section==='custom'?c.I:Math.PI*(c.D**4-(c.section==='tube'?(c.D-2*c.t)**4:0))/64,EI=c.E*1e6*I;
+    const prescribed=new Map();if(['displacement','clamped'].includes(load.head))prescribed.set(0,load.yHead);if(['fixed','clamped'].includes(load.head))prescribed.set(1,load.thetaHead??0);
+    const K=Array.from({length:size},()=>new Float64Array(size)),G=K.map(r=>r.slice()),elements=[],springs=[],u=new Float64Array(size),external=new Float64Array(size),free=Array.from({length:size},(_,i)=>i).filter(i=>!prescribed.has(i)),N=load.N??c.N??0,nonlinear=!!c.momentCurve||c.sections?.some(s=>s.momentCurve);
+    external[0]=load.H;external[1]=-load.M;
+    for(let e=0;e<count-1;e++){
+      const h=z[e+1]-z[e],b=[[12,6*h,-12,6*h],[6*h,4*h*h,-6*h,2*h*h],[-12,-6*h,12,-6*h],[6*h,2*h*h,-6*h,4*h*h]];
+      const section=sectionAt((z[e]+z[e+1])/2,c,EI);elements.push({e,h,section});
+      for(let i=0;i<4;i++)for(let j=0;j<4;j++)K[2*e+i][2*e+j]+=section.EI/h**3*b[i][j];
+      // Consistent geometric stiffness -N integral N'^T N' dz, compression N>0.
+      if(N)for(const [xi,w] of [[-Math.sqrt(3/5),5/9],[0,8/9],[Math.sqrt(3/5),5/9]]){const B=rotation((xi+1)/2,h);for(let i=0;i<4;i++)for(let j=0;j<4;j++)G[2*e+i][2*e+j]-=N*h*w/2*B[i]*B[j];}
+      if(load.distributed?.length)for(const [xi,weight] of [[-Math.sqrt(3/5),5/9],[0,8/9],[Math.sqrt(3/5),5/9]]){
+        const t=(xi+1)/2,B=shape(t,h),q=distributedAt(z[e]+t*h,load);for(let i=0;i<4;i++)external[2*e+i]+=weight*h/2*q*B[i];
+      }
+      if(z[e+1]<=c.free+1e-10)continue;
+      // Two Gauss points on each half element; soil interfaces are nodes.
+      for(let side=0;side<2;side++)for(const xi of [-1/Math.sqrt(3),1/Math.sqrt(3)]){
+        const t=side*.5+.25+.25*xi,depth=z[e]+t*h-c.free;
+        springs.push({node:e+side,e,z:z[e]+t*h,soilDepth:depth,w:h/4,B:shape(t,h),law:curve(0,depth,c)});
+      }
+    }
+    const qMagnitude=(load.distributed||[]).reduce((a,q)=>a+Math.max(Math.abs(q.qTop),Math.abs(q.qBottom))*(q.bottom-q.top),0),qTotal=distributedIntegral(c.L,load);
+    const fscale=Math.max(1,Math.abs(load.H),Math.abs(load.M)/c.L,qMagnitude),mscale=Math.max(1,Math.abs(load.M),Math.abs(load.H)*c.L,qMagnitude*c.L);
+    const energyMode=nonlinear&&c.layers.filter(l=>l.top<c.L-c.free).every(l=>['user','linear'].includes(l.type));
+    function state(v,ratio,tangent=false){
+      const r=new Float64Array(size),A=tangent?(nonlinear?G.map(row=>row.slice()):K.map((row,i)=>Float64Array.from(row,(x,j)=>x+G[i][j]))):null;
+      for(let i=0;i<size;i++)for(let j=Math.max(0,i-3);j<Math.min(size,i+4);j++)r[i]+=(nonlinear?G[i][j]:K[i][j]+G[i][j])*v[j];
+      let energy=energyMode ? .5*dot(v,r)-ratio*dot(v,external) : 0;
+      if(nonlinear)for(const {e,h,section} of elements){
+        const uv=v.subarray(2*e,2*e+4),a=dot(curvature(0,h),uv),b=dot(curvature(1,h),uv),cuts=[0,1];
+        bendingLaw(a,section);bendingLaw(b,section);
+        // Exact piecewise-linear M(kappa) integration: split at curvature knots.
+        if(section.momentCurve&&Math.abs(b-a)>1e-15)for(const [k] of section.momentCurve)for(const sign of [-1,1]){const t=(sign*k-a)/(b-a);if(t>1e-12&&t<1-1e-12)cuts.push(t);}
+        cuts.sort((a,b)=>a-b);
+        for(let j=1;j<cuts.length;j++){const lo=cuts[j-1],hi=cuts[j];if(hi-lo<1e-12)continue;for(const xi of [-1/Math.sqrt(3),1/Math.sqrt(3)]){const t=(lo+hi)/2+(hi-lo)*xi/2,B=curvature(t,h),law=bendingLaw(dot(B,uv),section),w=h*(hi-lo)/2;
+          if(energyMode)energy+=w*(section.momentCurve?tableEnergy(dot(B,uv),section.momentCurve):.5*section.EI*dot(B,uv)**2);
+          for(let k=0;k<4;k++){r[2*e+k]+=w*law.M*B[k];if(A)for(let q=0;q<4;q++)A[2*e+k][2*e+q]+=w*law.tangent*B[k]*B[q];}
+        }}
+      }
+      // Sign convention: the internal moment at a free head equals the applied M.
+      for(let i=0;i<size;i++)r[i]-=external[i]*ratio;
+      for(const s of springs){const uv=v.subarray(2*s.e,2*s.e+4),law=curve(dot(s.B,uv)-ratio*soilMovement(s.soilDepth,load),s.soilDepth,c);
+        if(energyMode)energy+=s.w*soilEnergy(dot(s.B,uv)-ratio*soilMovement(s.soilDepth,load),s.soilDepth,c);
+        for(let i=0;i<4;i++){r[2*s.e+i]+=s.w*law.p*s.B[i];if(A)for(let j=0;j<4;j++)A[2*s.e+i][2*s.e+j]+=s.w*law.tangent*s.B[i]*s.B[j];}
+      }
+      let norm=0,merit=0;for(const i of free){const v=Math.abs(r[i])/(i%2?mscale:fscale);norm=Math.max(norm,v);merit+=v*v;}return {r,A,norm,merit,energy};
+    }
+    let iterations=0,increment=0;
+    const continuation={strategy:nonlinear?'bisect_on_failure':'fixed',lineSearch:energyMode?'potential_energy':nonlinear?'residual_merit':'residual_norm',nominalSteps:c.steps,attempts:0,acceptedSteps:0,rejectedSteps:0,minStepRatio:1,completedRatio:0};
+    function attemptStep(ratio){
+      // Carry imposed increments by rigid translation/rotation: no artificial
+      // curvature spike confined to the first element before the Newton solve.
+      const dy=prescribed.has(0)?ratio*prescribed.get(0)-u[0]:0,dt=prescribed.has(1)?ratio*prescribed.get(1)-u[1]:0;
+      if(dy||dt)for(let i=0;i<count;i++){u[2*i]+=dy+dt*z[i];u[2*i+1]+=dt;}
+      for(const [i,value] of prescribed)u[i]=ratio*value;let ok=false,lastResidual=Infinity,checkpointMerit=Infinity;increment=Infinity;
+      for(let it=0;it<c.maxIterations;it++){
+        iterations++;const s=state(u,ratio,true);lastResidual=s.norm;
+        if(s.norm<=c.tolerance&&(increment<=c.tolerance||s.norm===0)){ok=true;break;}
+        if(nonlinear&&!energyMode&&s.norm>c.tolerance&&it%10===0){
+          if(it>=20&&s.merit>.99*checkpointMerit)break;
+          checkpointMerit=s.merit;
+        }
+        const du=linear(s.A,Float64Array.from(s.r,x=>-x),free);
+        let move=0,scale=Math.max(1e-6,...u.filter((_,i)=>i%2===0).map(Math.abs));
+        for(const i of free)move=Math.max(move,Math.abs(du[i])*(i%2?c.L:1));
+        if(s.norm<=c.tolerance&&move/scale<=c.tolerance){increment=move/scale;ok=true;break;}
+        let accepted=false;
+        for(let alpha=1;alpha>=(nonlinear?2**-32:1/65536);alpha/=2){
+          const trial=Float64Array.from(u,(v,i)=>v+alpha*du[i]);let test;
+          try{test=state(trial,ratio);}catch(err){if(err.code==='domain')continue;throw err;}
+          if((energyMode?test.energy<=s.energy+1e-4*alpha*dot(s.r,du):(nonlinear?test.merit<s.merit:test.norm<s.norm))||test.norm<=c.tolerance){u.set(trial);increment=alpha*move/scale;accepted=true;break;}
+        }
+        if(!accepted)break;
+      }
+      if(!ok)throw failure('equilibrium','Équilibre non atteint à '+(100*ratio).toFixed(1)+' % de la charge (résidu '+lastResidual.toExponential(1)+'). Réduire la charge ou vérifier le sol et la section.','No equilibrium at '+(100*ratio).toFixed(1)+' % of the load (residual '+lastResidual.toExponential(1)+'). Reduce the load or check the soil and the section.');
+    }
+    function advance(from,to,depth=0){
+      const previous=u.slice();continuation.attempts++;
+      try{attemptStep(to);}catch(error){
+        u.set(previous);continuation.rejectedSteps++;
+        if(!nonlinear||depth>=10||continuation.attempts>=c.steps+256||!['equilibrium','domain','unstable'].includes(error.code)){
+          error.continuation={...continuation};throw error;
+        }
+        // Retry from the last equilibrium; failed Newton iterates are never reused.
+        const middle=(from+to)/2;advance(from,middle,depth+1);advance(middle,to,depth+1);return;
+      }
+      continuation.acceptedSteps++;continuation.completedRatio=to;continuation.minStepRatio=Math.min(continuation.minStepRatio,to-from);
+    }
+    for(let step=1;step<=c.steps;step++)advance((step-1)/c.steps,step/c.steps);
+    const final=state(u,1,true);linear(final.A,new Float64Array(size),free); // Also detect instability in a zero-load case.
+    const headReaction=prescribed.has(1)?-final.r[1]:0,reactionH=prescribed.has(0)?final.r[0]:0,totalH=load.H+reactionH,totalM=load.M+headReaction;
+    const rows=springs.map(s=>{const y=dot(s.B,u.subarray(2*s.e,2*s.e+4)),ySoil=soilMovement(s.soilDepth,load),yRelative=y-ySoil,law=curve(yRelative,s.soilDepth,c);return {node:s.node,z:s.z,soilDepth:s.soilDepth,y,ySoil,yRelative,p:law.p,F:law.p*s.w,w:s.w,sigma:law.sigma,layer:law.layer,pu:law.pu,tangent:law.tangent};});
+    // Linear reaction on each half-element preserves both Gauss force and moment.
+    // Its partial integral makes V continuous and reproduces constant p exactly.
+    const reactionSegments=[];
+    for(let i=0;i<rows.length;i+=2){const a=rows[i],b=rows[i+1],slope=(b.p-a.p)/(b.z-a.z),top=(a.z+b.z)/2-a.w,bottom=top+2*a.w;reactionSegments.push({top,bottom,p0:a.p+slope*(top-a.z),slope});}
+    function sample(depth){
+      let e=0;while(e<count-2&&depth>z[e+1]+1e-10)e++;const h=z[e+1]-z[e],t=(depth-z[e])/h,uv=u.subarray(2*e,2*e+4),y=dot(shape(t,h),uv),theta=dot(rotation(t,h),uv),ySoil=soilMovement(depth-c.free,load),yRelative=y-ySoil,law=curve(yRelative,depth-c.free,c),q=distributedIntegral(depth,load);
+      let V=totalH+q.force,M=totalM+totalH*depth+depth*q.force-q.moment+N*(u[0]-y);
+      for(const s of reactionSegments){const h=Math.max(0,Math.min(depth,s.bottom)-s.top);if(!h)continue;const F=s.p0*h+s.slope*h*h/2,first=s.top*F+s.p0*h*h/2+s.slope*h*h*h/3;V-=F;M-=depth*F-first;}
+      const kappa=dot(curvature(t,h),uv),section=elements[e].section,bending=bendingLaw(kappa,section);
+      return {z:depth,soilDepth:depth-c.free,y,ySoil,yRelative,theta,kappa,EI:bending.EI,sectionMoment:bending.M,M,V,p:law.p,pu:law.pu,sigma:law.sigma,equivalentDepth:law.equivalentDepth,layer:law.layer};
+    }
+    const nodal=new Float64Array(size);springs.forEach((s,q)=>{for(let i=0;i<4;i++)nodal[2*s.e+i]+=rows[q].F*s.B[i];});
+    const nodes=z.map((depth,i)=>({...sample(depth),w:rows.filter(s=>s.node===i).reduce((a,s)=>a+s.w,0),force:rows.filter(s=>s.node===i).reduce((a,s)=>a+s.F,0),nodalForce:nodal[2*i],nodalMoment:nodal[2*i+1]}));
+    const samples=z.concat(rows.map(s=>s.z));for(let e=0;e<count-1;e++)for(let j=1;j<4;j++)samples.push(z[e]+j*(z[e+1]-z[e])/4);
+    samples.sort((a,b)=>a-b);const profile=samples.filter((a,i)=>i===0||a-samples[i-1]>1e-10).map(sample);
+    const maxM=profile.reduce((a,p)=>Math.abs(p.M)>Math.abs(a.value)?{value:p.M,z:p.z}:a,{value:0,z:0}),maxV=profile.reduce((a,p)=>Math.abs(p.V)>Math.abs(a.value)?{value:p.V,z:p.z}:a,{value:0,z:0});
+    const sumF=rows.reduce((a,s)=>a+s.F,0),sumM=rows.reduce((a,s)=>a+s.F*s.z,0),forceError=Math.abs(sumF-totalH-qTotal.force)/Math.max(fscale,Math.abs(totalH)),momentError=Math.abs(sumM+totalM-qTotal.moment+N*(u[0]-u[size-2]))/Math.max(mscale,Math.abs(totalM));
+    if(!Number.isFinite(final.norm)||forceError>Math.max(1e-5,100*c.tolerance)||momentError>Math.max(1e-5,100*c.tolerance))throw failure('equilibrium','L’équilibre global du pieu n’est pas vérifié.','The global equilibrium of the pile is not satisfied.');
+    return {c:JSON.parse(JSON.stringify(input)),caseIndex,nodes,profile,springs:rows,EI,I,N,equivalentLayerTops:c._soil?.depths,isoAlpha:c._soil?.alpha,y0:u[0],theta0:u[1],maxM,maxV,iterations,residual:final.norm,increment,continuation,forceError,momentError,headReaction,reactionH,totalH,totalM,distributedResultant:qTotal.force,distributedMoment:qTotal.moment,converged:true,mesh:{requested:c.n,elements:count-1,nodes:count,weights:rows.reduce((a,s)=>a+s.w,0)}};
+  }
+  function springRows(c,caseIndex=0){return (c.springs?c:solve(c,caseIndex)).springs.map(s=>({...s}));}
+  return {setLanguage,defaults,validate,curve,solve,springRows,soilMovement,bendingLaw,tableEnergy,soilEnergy};
+})();
+
+// Loaded as a Web Worker, the engine answers one request per message.
+if(typeof WorkerGlobalScope!=='undefined'&&globalThis instanceof WorkerGlobalScope)self.onmessage=({data})=>{
+  PileEngine.setLanguage(data.language);
+  try{self.postMessage({id:data.id,result:PileEngine.solve(data.project,data.caseIndex,data.n)});}
+  catch(error){self.postMessage({id:data.id,error:error.message});}
+};
+</script>
+  <script>
+"use strict";
+// Language, number formats, number inputs and menus. Same behaviour as QuickerBridge.
+
+const $=selector=>document.querySelector(selector);
+const $$=selector=>[...document.querySelectorAll(selector)];
+const clone=value=>JSON.parse(JSON.stringify(value));
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// A saved choice first, else the browser languages, else French.
+function initialLanguage(){
+  let saved=null;try{saved=localStorage.getItem('qp-language');}catch{/* storage blocked */}
+  if(saved==='fr'||saved==='en')return saved;
+  const list=(navigator.languages?.length?navigator.languages:[navigator.language||'']).map(l=>String(l).toLowerCase().slice(0,2));
+  return list.find(l=>l==='fr'||l==='en')||'fr';
+}
+let lang=initialLanguage();
+const L=(fr,en)=>lang==='fr'?fr:en;
+const locale=()=>lang==='fr'?'fr-CA':'en-CA';
+
+function fmt(value,digits=2){
+  if(!Number.isFinite(value))return '–';
+  const n=Math.abs(value)<.5*10**-digits?0:value;
+  return n.toLocaleString(locale(),{minimumFractionDigits:digits,maximumFractionDigits:digits}).replace(/^-/,'−');
+}
+// Three to four significant digits, without trailing noise on large values.
+function fmtAuto(value){
+  const a=Math.abs(value);
+  if(!Number.isFinite(value))return '–';
+  if(a<1e-9)return '0';
+  if(a<.01)return sci(value);
+  return fmt(value,a<10?2:a<1000?1:0);
+}
+const SUPERSCRIPT={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+function sci(value,digits=2){
+  if(!Number.isFinite(value))return '–';
+  if(value===0)return '0';
+  const [m,e]=value.toExponential(digits).split('e');
+  return `${fmt(Number(m),digits)} × 10${[...String(Number(e))].map(c=>SUPERSCRIPT[c]).join('')}`;
+}
+
+// A typed number or calculation: "2*17,4", "(3+4)/2", "1,2e3". null when empty, NaN when invalid.
+function parseNumber(raw){
+  let s=String(raw??'').trim();if(!s)return null;
+  s=s.replace(/[\s   ']/g,'').replace(/[−–]/g,'-').replace(/[×x·]/gi,'*').replace(/÷/g,'/').replace(/\*\*/g,'^');
+  s=lang==='fr'?s.replace(/,/g,'.'):s.replace(/,/g,'');
+  let i=0;const peek=()=>s[i];
+  const number=()=>{const m=/^(\d+\.?\d*|\.\d+)(e[-+]?\d+)?/i.exec(s.slice(i));if(!m)throw 0;i+=m[0].length;return parseFloat(m[0]);};
+  const primary=()=>{
+    if(peek()==='('){i++;const v=expression();if(peek()!==')')throw 0;i++;return v;}
+    if(/^pi/i.test(s.slice(i))){i+=2;return Math.PI;}
+    if(peek()==='π'){i++;return Math.PI;}
+    return number();
+  };
+  const power=()=>{const b=primary();if(peek()==='^'){i++;return b**unary();}return b;};
+  const unary=()=>peek()==='-'?(i++,-unary()):peek()==='+'?(i++,unary()):power();
+  const term=()=>{let v=unary();while(peek()==='*'||peek()==='/'){const op=s[i++],r=unary();v=op==='*'?v*r:v/r;}return v;};
+  const expression=()=>{let v=term();while(peek()==='+'||peek()==='-'){const op=s[i++],r=term();v=op==='+'?v+r:v-r;}return v;};
+  try{const v=expression();return i===s.length&&Number.isFinite(v)?v:NaN;}catch{return NaN;}
+}
+function inputText(value){
+  if(value===null||value===undefined||!Number.isFinite(value))return '';
+  const n=Number(value.toPrecision(12)),a=Math.abs(n);
+  if(a&&(a>=1e15||a<1e-6))return n.toExponential().replace('.',lang==='fr'?',':'.');
+  return n.toLocaleString(locale(),{maximumFractionDigits:10,useGrouping:a>=1e4}).replace(/^-/,'−');
+}
+function checkInput(el){
+  const value=parseNumber(el.value),min=el.dataset.min===undefined?-Infinity:Number(el.dataset.min),max=el.dataset.max===undefined?Infinity:Number(el.dataset.max);
+  const invalid=value===null||Number.isNaN(value),bad=invalid||value<min||value>max;
+  el.classList.toggle('num-err',bad);el.setAttribute('aria-invalid',String(bad));
+  el.title=!bad?'':invalid?L('Nombre ou calcul attendu, par exemple 2*17,4','Number or calculation expected, for example 2*17.4')
+    :`${L('Valeur permise','Allowed value')} : ${min===-Infinity?'−∞':inputText(min)} … ${max===Infinity?'∞':inputText(max)}`;
+  return invalid?NaN:value;
+}
+
+// Two columns of numbers, one point per line; accepts a paste from a spreadsheet.
+function pairsText(points,scale=[1,1]){return (points||[]).map(p=>p.map((v,i)=>inputText(v*scale[i]).replace(/\s/g,'')).join('\t')).join('\n');}
+function parsePairs(text,scale=[1,1]){
+  const lines=text.split(/\r?\n/).filter(line=>line.trim());
+  return lines.map((line,i)=>{
+    const cells=line.trim().split(/[\t;]\s*|\s+/),values=cells.map(parseNumber);
+    if(cells.length!==2||values.some(v=>!Number.isFinite(v)))throw Error(L(`ligne ${i+1} : deux nombres attendus`,`line ${i+1}: two numbers expected`));
+    return values.map((v,j)=>Number((v/scale[j]).toPrecision(12)));
+  });
+}
+
+function closeMenus(except=null){$$('.qb-menu.open').forEach(menu=>{if(menu===except)return;menu.classList.remove('open');menu.querySelector('.menu-button').setAttribute('aria-expanded','false');});}
+function menuItems(menu){return [...menu.querySelectorAll('[role="menuitem"]')].filter(item=>!item.disabled);}
+function toggleMenu(menu,focus=false){
+  closeMenus(menu);
+  const open=menu.classList.toggle('open');menu.querySelector('.menu-button').setAttribute('aria-expanded',String(open));
+  if(open&&focus)menuItems(menu)[0]?.focus();
+}
+
+function download(name,body,type){
+  const url=URL.createObjectURL(new Blob([body],{type})),a=document.createElement('a');
+  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+</script>
+  <script>
+"use strict";
+// CSV exports. The p-y curves are refined until linear interpolation is within 0.1 % of pu.
+const PileExport = (() => {
+  function rangeHint(base) {return Math.max(.05,10*(base.y50||base.yrm||0),1.25*Math.max(0,...(base.transitions||[])));}
+  function sampleCurve(c,depth,requestedRange) {
+    const layer=c.layers.find(l=>depth>=l.top-1e-10&&depth<l.bottom-1e-10)||c.layers.at(-1);
+    const base=PileEngine.curve(0,depth,c),budget=1e-3;
+    let range=requestedRange??rangeHint(base),seeds=[0],tables=[];
+    if(layer.type==='user') {
+      let j=1;while(j<layer.curves.length-1&&depth>layer.curves[j].z)j++;
+      const a=layer.curves[j-1],b=layer.curves[j],t=(depth-a.z)/(b.z-a.z);
+      tables=t<=1e-12?[a]:t>=1-1e-12?[b]:[a,b];
+      range=Math.min(range,...tables.map(table=>table.points.at(-1)[0]));
+      seeds.push(...tables.flatMap(table=>table.points.map(point=>point[0])));
+    } else if(layer.type==='clay'||layer.type==='stiff_clay')seeds.push(c.regularization*base.y50,base.y50,(layer.type==='clay'?8:16)*base.y50);
+    if(base.transitions)seeds.push(...base.transitions);if(base.yrm)seeds.push(base.yrm);
+    if(!Number.isFinite(range)||range<=0)throw Error(L('Étendue de déplacement invalide pour l’export des ressorts.','Invalid displacement range for the spring export.'));
+    seeds=[...new Set([...seeds.filter(y=>y<=range),range])].sort((a,b)=>a-b);
+    const referenceP=Number.isFinite(base.pu)?base.pu:Math.abs(PileEngine.curve(range,depth,c).p);
+    const points=[[0,0]],allowed=budget*Math.max(referenceP,1e-12);let maxError=0,count=0;
+    function segment(a,b,pa,pb,level=0) {
+      if(++count>8192||level>30)throw Error(L('Courbe p-y trop raide pour l’export à 0,1 % près.','p-y curve too steep for an export within 0.1 %.'));
+      const slope=(pb-pa)/(b-a);let lo=a,hi=b;
+      // On a concave branch the largest gap is where p′(y) equals the slope of the chord.
+      for(let i=0;i<35;i++){const mid=(lo+hi)/2;if(PileEngine.curve(mid,depth,c).tangent>slope)lo=mid;else hi=mid;}
+      const y=(lo+hi)/2,p=PileEngine.curve(y,depth,c).p,error=Math.abs(p-(pa+slope*(y-a)));
+      if(error>allowed*.999){segment(a,y,pa,p,level+1);segment(y,b,p,pb,level+1);}
+      else {maxError=Math.max(maxError,error/Math.max(referenceP,1e-12));points.push([b,pb]);}
+    }
+    for(let i=1;i<seeds.length;i++)segment(seeds[i-1],seeds[i],PileEngine.curve(seeds[i-1],depth,c).p,PileEngine.curve(seeds[i],depth,c).p);
+    return {points:[...points.slice(1).reverse().map(([y,p])=>[-y,-p]),...points],pu:base.pu,referenceP,maxError,budget,range};
+  }
+  // French spreadsheets read ";" and a decimal comma, English ones "," and a point.
+  function toCsv(rows) {
+    const fr=lang==='fr',sep=fr?';':',';
+    const cell=value=>{
+      if(typeof value==='number')return Number.isFinite(value)?(fr?String(value).replace('.',','):String(value)):'';
+      let s=String(value??'');if(/^[=+@-]/.test(s))s="'"+s;
+      return /[;,"\r\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s;
+    };
+    return '\uFEFF'+rows.map(row=>row.map(cell).join(sep)).join('\r\n');
+  }
+  function buildSpringCsv(c,result) {
+    const rows=[L(
+      ['noeud','z_m','profondeur_sol_m','largeur_m','y_relatif_m','p_kN_m','F_kN','tangente_kN_m2','couche','point','y_pieu_m','u_sol_m','profondeur_equivalente_m'],
+      ['node','z_m','soil_depth_m','width_m','y_relative_m','p_kN_m','F_kN','tangent_kN_m2','layer','point','y_pile_m','u_soil_m','equivalent_depth_m'])];
+    for(const spring of result.springs||PileEngine.springRows(result)) {
+      const relative=spring.yRelative??spring.y,base=PileEngine.curve(relative,spring.soilDepth,c),range=Math.max(Math.abs(relative)*1.5,rangeHint(base));
+      const sampled=sampleCurve(c,spring.soilDepth,range);
+      for(const [y,p] of sampled.points){const response=PileEngine.curve(y,spring.soilDepth,c);rows.push([spring.node,spring.z,spring.soilDepth,spring.w,y,p,p*spring.w,response.tangent,spring.layer,L('courbe','curve'),'','',response.equivalentDepth]);}
+      rows.push([spring.node,spring.z,spring.soilDepth,spring.w,relative,spring.p,spring.F,spring.tangent,spring.layer,L('mobilisé','mobilized'),spring.y,spring.ySoil??0,base.equivalentDepth]);
+    }
+    return toCsv(rows);
+  }
+  function buildResultCsv(item,result) {
+    const head=L(
+      ['cas','z_m','profondeur_sol_m','y_m','theta_rad','M_kNm','V_kN','p_kN_m','sigma_v_kPa','couche','u_sol_m','y_relatif_m','profondeur_equivalente_m','EI_secant_kNm2','courbure_1_m','N_kN'],
+      ['case','z_m','soil_depth_m','y_m','theta_rad','M_kNm','V_kN','p_kN_m','sigma_v_kPa','layer','u_soil_m','y_relative_m','equivalent_depth_m','EI_secant_kNm2','curvature_1_m','N_kN']);
+    return toCsv([head,...result.nodes.map(n=>[item.name,n.z,n.soilDepth,n.y,n.theta,n.M,n.V,n.p,n.sigma,n.layer?.name??n.layer,n.ySoil,n.yRelative,n.equivalentDepth,n.EI,n.kappa,result.N])]);
+  }
+  return {sampleCurve,buildSpringCsv,buildResultCsv,toCsv,rangeHint};
+})();
+</script>
+  <script>
+"use strict";
+// Example projects. Names follow the language of the page; the numbers are illustrative.
+
+function example(name,edit){
+  const p=PileEngine.defaults();p.name=name;p.cases=[{name:L('Cas 1','Case 1'),H:100,M:0,head:'free'}];
+  edit(p,p.cases[0]);return p;
+}
+const defaultEI=p=>p.E*1e6*Math.PI/64*p.D**4;
+const EXAMPLES=[
+  {id:'default',panel:'pile',title:()=>L('Argile et sable','Clay and sand'),sub:()=>L('Trois cas, tête libre ou bloquée en rotation','Three cases, free or fixed-rotation head'),
+    build:()=>PileEngine.defaults()},
+  {id:'tube',panel:'soil',title:()=>L('Tube d’acier ancré au rocher','Steel tube socketed in rock'),sub:()=>L('Longueur libre, argile raide, roche faible','Free length, stiff clay, weak rock'),
+    build(){return example(this.title(),(p,c)=>{
+      const [clay]=p.layers;Object.assign(p,{L:14,free:2,D:.61,section:'tube',E:200,t:.0127,water:3});
+      p.layers=[{...clay,name:L('Argile raide','Stiff clay'),bottom:8,type:'stiff_clay',suTop:80,suBottom:120,eps50:.006,suAvg:0},
+        {...clay,name:L('Roche faible','Weak rock'),top:8,bottom:12,type:'weak_rock',gammaDry:22,gammaSat:23,qu:3000,Erm:500000,RQD:40,krm:.0002}];
+      Object.assign(c,{H:120,M:60,N:600});
+    });}},
+  {id:'iso',panel:'soil',title:()=>L('Argile ISO (essais DSS)','ISO clay (DSS tests)'),sub:()=>L('OCR variable, avec décollement','Variable OCR, with gapping'),
+    build(){return example(this.title(),p=>{p.layers=[{...p.layers[0],name:L('Argile','Clay'),type:'iso_clay',bottom:16,ocrTop:10,ocrBottom:4,plasticity:20,gap:'yes',teRatio:.9,alphaAvg:0,su0:0}];});}},
+  {id:'reese',panel:'soil',title:()=>L('Sable de Reese','Reese sand'),sub:()=>'φ′ = 34°, k = 30 000 kN/m³',
+    build(){return example(this.title(),p=>{p.layers=[{...p.layers[1],type:'reese_sand',top:0}];});}},
+  {id:'georgiadis',panel:'soil',title:()=>L('Profil multicouche','Layered profile'),sub:()=>L('Profondeurs équivalentes de Georgiadis','Georgiadis equivalent depths'),
+    build(){return example(this.title(),p=>{p.layering='georgiadis';});}},
+  {id:'sections',panel:'pile',title:()=>L('Rigidité variable et effort axial','Variable stiffness and axial load'),sub:()=>L('Deux tronçons, N = 1000 kN, second ordre','Two segments, N = 1000 kN, second order'),
+    build(){return example(this.title(),(p,c)=>{const EI=Math.round(defaultEI(p));p.sections=[{top:0,bottom:4,EI},{top:4,bottom:16,EI:Math.round(.4*EI)}];c.N=1000;});}},
+  {id:'cracked',panel:'pile',title:()=>L('Section fissurée','Cracked section'),sub:()=>L('Loi moment-courbure saisie','User moment-curvature law'),
+    build(){return example(this.title(),(p,c)=>{p.momentCurve=defaultMomentCurve(defaultEI(p));p.curveN=0;c.N=0;c.H=200;});}},
+  {id:'head',panel:'cases',title:()=>L('Déplacement imposé en tête','Imposed head displacement'),sub:()=>L('5 mm, rotation bloquée','5 mm, fixed rotation'),
+    build(){return example(this.title(),(p,c)=>{Object.assign(c,{H:0,head:'clamped',yHead:.005,thetaHead:0});});}},
+  {id:'distributed',panel:'cases',title:()=>L('Charge répartie triangulaire','Triangular distributed load'),sub:()=>L('40 à 0 kN/m sur 8 m','40 to 0 kN/m over 8 m'),
+    build(){return example(this.title(),(p,c)=>{c.H=0;c.distributed=[{top:0,bottom:8,qTop:40,qBottom:0}];});}},
+  {id:'motion',panel:'cases',title:()=>L('Mouvement du sol','Soil movement'),sub:()=>L('20 mm au terrain, 0 à la pointe','20 mm at the ground line, 0 at the toe'),
+    build(){return example(this.title(),(p,c)=>{c.H=30;c.soilMovement=[[0,.02],[6,.01],[16,0]];});}},
+];
+// Cracked concrete shape: uncracked slope, cracked slope, plateau.
+function defaultMomentCurve(EI){return [[0,0],[1e-4,EI*1e-4],[.002,EI*4.8e-4],[.02,EI*4.08e-3]].map(([k,m])=>[k,Math.round(m*10)/10]);}
+</script>
+  <script>
+"use strict";
+// Method and assumptions, in the dialog and in the report.
+
+const WARNING=()=>L('Valeurs préliminaires indicatives ; ne remplacent pas une conception détaillée.','Indicative preliminary values only; not a substitute for detailed design.');
+function methodHtml(){
+  const text=L(`
+<h3>Modèle</h3>
+<p>Un pieu vertical isolé, chargé latéralement, en statique. Poutre d’Euler-Bernoulli sur ressorts p-y non linéaires, résolue par éléments finis avec la méthode de Newton et des paliers de charge. La pointe est libre.</p>
+<ul>
+<li>La profondeur z part de la tête et descend. Les couches, la nappe et le mouvement du sol partent du terrain.</li>
+<li>H et y sont positifs dans le même sens, θ = dy/dz. Un moment M positif en tête augmente le déplacement dû à H.</li>
+<li>N est positif en compression et constant sur la hauteur. Ses effets du second ordre sont inclus.</li>
+<li>Une tête à déplacement ou rotation imposés donne la réaction de la liaison.</li>
+</ul>
+<h3>Lois de sol</h3>
+<dl>
+<dt>Argile molle, Matlock (1970)</dt><dd>pu = min[(3 + σ′v/Su + J x/D) Su D ; 9 Su D], p = 0,5 pu (y/y₅₀)<sup>1/3</sup> jusqu’à 8 y₅₀, y₅₀ = 2,5 ε₅₀ D.</dd>
+<dt>Argile raide sans eau libre, Reese et Welch (1975)</dt><dd>Même forme de pu avec J = 0,5 et Su moyen au-dessus de la profondeur, p = 0,5 pu (y/y₅₀)<sup>1/4</sup> jusqu’à 16 y₅₀.</dd>
+<dt>Argile ISO 19901-4, Jeanjean et al. (2017)</dt><dd>Courbes normalisées selon Ip et OCR (interpolées entre 2, 4 et 10), à partir de Su en cisaillement simple (DSS), avec ou sans décollement.</dd>
+<dt>Sable, API RP 2GEO</dt><dd>p = A pu tanh[k x y/(A pu)], A = 3 − 0,8 x/D ≥ 0,9.</dd>
+<dt>Sable, Reese, Cox et Koop (1974)</dt><dd>Droite k x y, parabole, droite, puis plateau à 3D/80, avec les coefficients statiques As et Bs.</dd>
+<dt>Roche faible, Reese (1997)</dt><dd>Branche élastique selon Erm, puis p = 0,5 pur (y/yrm)<sup>1/4</sup> jusqu’à pur, yrm = krm D.</dd>
+<dt>Ressort linéaire et courbes saisies</dt><dd>p = K y, ou interpolation entre des courbes à plusieurs profondeurs.</dd>
+</dl>
+<p>σ′v est cumulée depuis le terrain, avec γ saturé − 9,81 kN/m³ sous la nappe. L’option de Georgiadis (1983) remplace la profondeur réelle par une profondeur équivalente à chaque interface.</p>
+<h3>Structure</h3>
+<p>EI est constant, défini par tronçons, ou remplacé par une loi moment-courbure saisie pour un N donné. QuickerPile ne calcule pas cette loi et ne vérifie pas la résistance de la section.</p>
+<h3>Mouvement du sol</h3>
+<p>Les ressorts réagissent au déplacement relatif y − u. Le profil u est statique : aucun effet dynamique ni liquéfaction.</p>
+<h3>Contrôles</h3>
+<p>Chaque cas est aussi résolu avec deux fois plus d’éléments. L’écart affiché est le plus grand sur y et θ en tête, |M| et |V| maximaux. Il mesure la précision numérique, pas la justesse du modèle de sol.</p>
+<h3>Hors du domaine</h3>
+<p>Effets de groupe (sauf par le multiplicateur de p), chargement cyclique, calcul sismique, capacité axiale. Les lois p-y viennent surtout d’essais sur des pieux de 0,3 à 1,2 m de diamètre : les grands diamètres demandent une justification propre.</p>`,`
+<h3>Model</h3>
+<p>A single vertical pile under static lateral load. Euler-Bernoulli beam on nonlinear p-y springs, solved by finite elements with Newton’s method and load steps. The toe is free.</p>
+<ul>
+<li>The depth z starts at the head and goes down. Layers, water table and soil movement start at the ground line.</li>
+<li>H and y are positive in the same direction, θ = dy/dz. A positive head moment M adds to the displacement due to H.</li>
+<li>N is positive in compression and constant along the pile. Its second-order effects are included.</li>
+<li>A head with an imposed displacement or rotation gives the reaction of the restraint.</li>
+</ul>
+<h3>Soil laws</h3>
+<dl>
+<dt>Soft clay, Matlock (1970)</dt><dd>pu = min[(3 + σ′v/Su + J x/D) Su D ; 9 Su D], p = 0.5 pu (y/y₅₀)<sup>1/3</sup> up to 8 y₅₀, y₅₀ = 2.5 ε₅₀ D.</dd>
+<dt>Stiff clay without free water, Reese and Welch (1975)</dt><dd>Same form of pu with J = 0.5 and the average Su above the depth, p = 0.5 pu (y/y₅₀)<sup>1/4</sup> up to 16 y₅₀.</dd>
+<dt>ISO 19901-4 clay, Jeanjean et al. (2017)</dt><dd>Normalized curves by PI and OCR (interpolated between 2, 4 and 10), from the direct simple shear strength Su (DSS), with or without gapping.</dd>
+<dt>Sand, API RP 2GEO</dt><dd>p = A pu tanh[k x y/(A pu)], A = 3 − 0.8 x/D ≥ 0.9.</dd>
+<dt>Sand, Reese, Cox and Koop (1974)</dt><dd>Line k x y, parabola, line, then plateau at 3D/80, with the static coefficients As and Bs.</dd>
+<dt>Weak rock, Reese (1997)</dt><dd>Elastic branch from Erm, then p = 0.5 pur (y/yrm)<sup>1/4</sup> up to pur, yrm = krm D.</dd>
+<dt>Linear spring and user curves</dt><dd>p = K y, or interpolation between curves at several depths.</dd>
+</dl>
+<p>σ′v is summed from the ground line, with saturated γ − 9.81 kN/m³ below the water table. The Georgiadis (1983) option replaces the actual depth with an equivalent depth at each interface.</p>
+<h3>Structure</h3>
+<p>EI is constant, defined by segments, or replaced by a moment-curvature law entered for a given N. QuickerPile does not compute this law and does not check the resistance of the section.</p>
+<h3>Soil movement</h3>
+<p>The springs react to the relative displacement y − u. The profile u is static: no dynamic effect, no liquefaction.</p>
+<h3>Checks</h3>
+<p>Each case is also solved with twice as many elements. The difference shown is the largest one on head y and θ, maximum |M| and maximum |V|. It measures numerical accuracy, not how well the soil model fits the site.</p>
+<h3>Out of scope</h3>
+<p>Group effects (except through the p-multiplier), cyclic loading, seismic analysis, axial capacity. The p-y laws come mostly from tests on piles 0.3 to 1.2 m in diameter: large diameters need their own justification.</p>`)+`
+<h3>${L('Références','References')}</h3>
+<ul class="references">
+<li>Matlock, H. (1970). Correlations for design of laterally loaded piles in soft clay. OTC 1204.</li>
+<li>Reese, L. C., Cox, W. R., Koop, F. D. (1974). Analysis of laterally loaded piles in sand. OTC 2080.</li>
+<li>Reese, L. C., Welch, R. C. (1975). Lateral loading of deep foundations in stiff clay. J. Geotech. Eng. Div., ASCE, 101(7).</li>
+<li>Georgiadis, M. (1983). Development of p-y curves for layered soils. Geotechnical Practice in Offshore Engineering, ASCE.</li>
+<li>Reese, L. C. (1997). Analysis of laterally loaded piles in weak rock. J. Geotech. Geoenviron. Eng., ASCE, 123(11).</li>
+<li>Jeanjean, P. et al. (2017). A framework for monotonic p-y curves for clays. 8th Int. Conf. Offshore Site Investigation and Geotechnics.</li>
+<li>API RP 2GEO ; ISO 19901-4.</li>
+</ul>`;
+  // Subscripts of the symbols.
+  return text.replace(/\b([pySEkAB])(ur|u|rm|s)\b/g,'$1<sub>$2</sub>');
+}
+</script>
+  <script>
+"use strict";
+// Input panel: pile, soils, loads, options. Every field carries the path of its value in the project.
+
+const SOILS={
+  clay:()=>L('Argile molle (Matlock)','Soft clay (Matlock)'),
+  stiff_clay:()=>L('Argile raide, sans eau libre (Reese)','Stiff clay, no free water (Reese)'),
+  iso_clay:()=>L('Argile ISO (essais DSS)','ISO clay (DSS tests)'),
+  sand:()=>L('Sable API','API sand'),
+  reese_sand:()=>L('Sable de Reese (1974)','Reese sand (1974)'),
+  weak_rock:()=>L('Roche faible (Reese 1997)','Weak rock (Reese 1997)'),
+  linear:()=>L('Ressort linéaire','Linear spring'),
+  user:()=>L('Courbes p-y saisies','User p-y curves'),
+};
+const HEADS={
+  free:()=>L('Libre','Free'),
+  fixed:()=>L('Rotation imposée','Imposed rotation'),
+  displacement:()=>L('Déplacement imposé','Imposed displacement'),
+  clamped:()=>L('Déplacement et rotation imposés','Imposed displacement and rotation'),
+};
+const imposesY=item=>['displacement','clamped'].includes(item?.head);
+const imposesRotation=item=>['fixed','clamped'].includes(item?.head);
+// Values a soil model needs when it is chosen for the first time.
+const SOIL_DEFAULTS={
+  stiff_clay:{suAvg:0},weak_rock:{qu:1000,Erm:100000,RQD:50,krm:.0001},
+  iso_clay:{ocrTop:4,ocrBottom:4,plasticity:20,gap:'yes',teRatio:.9,alphaAvg:0,su0:0},
+};
+
+const openGroups={};
+function field(path,label,value,unit='',{min,max,scale=1,title=''}={}){
+  const limits=`${min===undefined?'':` data-min="${min}"`}${max===undefined?'':` data-max="${max}"`}`;
+  return `<label class="field"${title?` title="${esc(title)}"`:''}><span>${label}</span><input class="qb-num" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-path="${path}" data-scale="${scale}"${limits} value="${esc(inputText(value*scale))}"><small class="unit">${unit}</small></label>`;
+}
+function choice(path,label,value,options){
+  return `<label class="field select-field"><span>${label}</span><select data-path="${path}">${options.map(([key,name])=>`<option value="${key}"${key===value?' selected':''}>${esc(name)}</option>`).join('')}</select></label>`;
+}
+function textField(path,label,value,type='text'){return `<label class="field text-field"><span>${label}</span><input type="${type}" data-path="${path}" maxlength="200" value="${esc(value)}"></label>`;}
+// Table of points typed or pasted as two columns.
+function pairs(path,label,points,columns,scale=[1,1]){
+  const draft=pendingText.get(path),rows=Math.min(12,Math.max(4,(points?.length||0)+1));
+  return `<label class="pairs"><span>${label}</span><span class="pairs-head"><b>${columns[0]}</b><b>${columns[1]}</b></span><textarea data-pairs="${path}" data-scale="${scale.join(',')}" rows="${rows}" spellcheck="false"${draft?' class="num-err"':''}>${esc(draft?.text??pairsText(points,scale))}</textarea></label>`;
+}
+function group(id,title,meta,body,open=true){
+  return `<details class="input-group" data-group="${id}"${(openGroups[id]??open)?' open':''}><summary><b>${title}</b><span class="group-meta">${meta}</span></summary><div class="group-body">${body}</div></details>`;
+}
+const help=text=>`<p class="help">${text}</p>`;
+const addButton=(action,text,data='')=>`<button type="button" class="add-button" data-action="${action}" ${data}>${text}</button>`;
+const linkButton=(action,text,data='')=>`<button type="button" class="text-button" data-action="${action}" ${data}>${text}</button>`;
+function nameRow(path,value,label,action,index,removable){
+  const remove=L('Supprimer','Delete');
+  return `<div class="card-head"><input type="text" data-path="${path}" maxlength="200" value="${esc(value)}" aria-label="${label}"><button type="button" class="icon-button" data-action="${action}" data-index="${index}" title="${remove}" aria-label="${remove} : ${esc(value)}"${removable?'':' disabled'}>×</button></div>`;
+}
+
+function sectionInertia(p=project){
+  if(p.section==='custom')return p.I;
+  return Math.PI/64*(p.D**4-(p.section==='tube'?(p.D-2*p.t)**4:0));
+}
+const sectionEI=(p=project)=>p.E*1e6*sectionInertia(p);
+const stiffnessText=()=>`I = <b>${sci(sectionInertia())} m⁴</b><br>EI = <b>${fmt(sectionEI(),0)} kN·m²</b>`;
+
+function bendingEditor(section,prefix){
+  const at=prefix?prefix+'.':'',data=`data-section="${prefix}"`;
+  if(!section.momentCurve)return addButton('enable-bending',L('Saisir une loi moment-courbure','Enter a moment-curvature law'),data);
+  return pairs(at+'momentCurve',L('Loi moment-courbure','Moment-curvature law'),section.momentCurve,['κ (1/m)','M (kN·m)'])
+    +field(at+'curveN',L('N de cette loi','N of this law'),section.curveN,'kN')
+    +help(L('Loi symétrique, établie pour ce N, qui doit être aussi celui des cas de charge. Le calcul s’arrête au dernier point.','Symmetric law, established for this N, which must also be the N of the load cases. The analysis stops at the last point.'))
+    +linkButton('clear-bending',L('Revenir à EI constant','Back to constant EI'),data);
+}
+function pilePanel(){
+  const p=project,custom=p.section==='custom';
+  const geometry=field('L',L('Longueur L','Length L'),p.L,'m',{min:.1,max:1000})
+    +field('free',L('Longueur libre','Free length'),p.free,'m',{min:0,title:L('Hauteur de la tête au-dessus du terrain','Height of the head above the ground line')})
+    +field('D',L('Diamètre D','Diameter D'),p.D,'m',{min:.01,max:100});
+  const section=choice('section','Section',p.section,[['solid',L('Cercle plein','Solid circle')],['tube',L('Tube','Tube')],['custom',L('Inertie saisie','User inertia')]])
+    +(p.section==='tube'?field('t',L('Épaisseur','Thickness'),p.t,'mm',{scale:1000,min:.1}):'')
+    +(custom?field('I','I',p.I,'m⁴',{min:0}):'')
+    +field('E','E',p.E,'GPa',{min:.01,max:1000})+`<div class="section-props" id="section-props">${stiffnessText()}</div>`
+    +(custom?help(L('D reste la largeur de réaction du sol.','D remains the width of the soil reaction.')):'');
+  const segments=p.sections?p.sections.map((s,i)=>`<div class="sub-card"><div class="sub-head"><b>${L('Tronçon','Segment')} ${i+1}</b><small>${inputText(s.top)} – ${inputText(s.bottom)} m</small>${p.sections.length>1?`<button type="button" class="icon-button" data-action="delete-section" data-index="${i}" aria-label="${L('Supprimer le tronçon','Delete segment')} ${i+1}">×</button>`:''}</div>`
+      +(i<p.sections.length-1?field(`sections.${i}.bottom`,L('Bas, depuis la tête','Bottom, from the head'),s.bottom,'m',{min:0}):'')
+      +field(`sections.${i}.EI`,'EI',s.EI,'kN·m²',{min:0})+bendingEditor(s,`sections.${i}`)+'</div>').join('')
+      +addButton('add-section',L('Ajouter un tronçon','Add a segment'))+linkButton('clear-sections',L('Revenir à une rigidité constante','Back to constant stiffness'))
+    :bendingEditor(p,'')+(p.momentCurve?'':addButton('enable-sections',L('Définir EI par tronçons','Define EI by segments')));
+  const meta=p.sections?`${p.sections.length} ${L('tronçons','segments')}`:p.momentCurve?'M–κ':L('constante','constant');
+  return group('geometry',L('Géométrie','Geometry'),`${L('fiche','embedded')} ${inputText(p.L-p.free)} m`,geometry)
+    +group('section','Section','',section)
+    +group('stiffness',L('Rigidité variable','Variable stiffness'),meta,segments,!!(p.sections||p.momentCurve));
+}
+
+function soilFields(l,at){
+  const row=(key,fr,en,unit,options)=>field(`${at}.${key}`,L(fr,en),l[key]??0,unit,options);
+  const strength=dss=>row('suTop',`Su${dss} en haut`,`Su${dss} at top`,'kPa',{min:.01})+row('suBottom',`Su${dss} en bas`,`Su${dss} at bottom`,'kPa',{min:.01});
+  switch(l.type){
+    case 'clay':return strength('')+row('eps50','ε₅₀','ε₅₀','',{min:.00001,max:.1})+row('J','J','J','',{min:.25,max:.5});
+    case 'stiff_clay':return strength('')+row('eps50','ε₅₀','ε₅₀','',{min:.00001,max:.1})+row('suAvg','Su moyen au-dessus','Average Su above','kPa',{min:0,title:L('0 : intégré depuis le terrain. À saisir sous une couche non cohésive.','0: integrated from the ground line. Enter it below a cohesionless layer.')});
+    case 'iso_clay':return strength(' DSS')+row('ocrTop','OCR en haut','OCR at top','',{min:.1,max:10})+row('ocrBottom','OCR en bas','OCR at bottom','',{min:.1,max:10})
+      +row('plasticity','Ip','PI','%',{min:0,max:100})+row('teRatio','Su TE / Su DSS','Su TE / Su DSS','',{min:.1,max:1.5})
+      +choice(`${at}.gap`,L('Décollement','Gapping'),l.gap,[['yes',L('Oui','Yes')],['no',L('Non','No')]])
+      +row('alphaAvg','α moyen','Average α','',{min:0,max:1,title:L('0 : calculé. À saisir pour un profil mixte.','0: computed. Enter it for a mixed profile.')})
+      +row('su0','Su DSS au terrain','Su DSS at ground','kPa',{min:0,title:L('0 : calculé. À saisir sous un sol non cohésif.','0: computed. Enter it below a cohesionless soil.')});
+    case 'sand':case 'reese_sand':return row('phi','φ′','φ′','°',{min:20,max:45})+row('k','k','k','kN/m³',{min:.01});
+    case 'weak_rock':return row('qu','qu','qu','kPa',{min:.01})+row('Erm','Erm','Erm','kPa',{min:.01})+row('RQD','RQD','RQD','%',{min:0,max:100})+row('krm','krm','krm','',{min:.00005,max:.0005});
+    case 'linear':return row('k','K','K','kN/m²',{min:.01});
+    default:return l.curves.map((c,j)=>`<div class="sub-card"><div class="sub-head"><b>${L('Courbe','Curve')} ${j+1}</b>${l.curves.length>2?`<button type="button" class="icon-button" data-action="delete-curve" data-layer="${at.split('.')[1]}" data-row="${j}" aria-label="${L('Supprimer la courbe','Delete curve')} ${j+1}">×</button>`:''}</div>${field(`${at}.curves.${j}.z`,L('Profondeur','Depth'),c.z,'m',{min:0})}${pairs(`${at}.curves.${j}.points`,'',c.points,['y (mm)','p (kN/m)'],[1000,1])}</div>`).join('')
+      +addButton('add-curve',L('Ajouter une courbe','Add a curve'),`data-layer="${at.split('.')[1]}"`)
+      +help(L('Interpolation entre les courbes, sans prolongement après leur dernier point.','Interpolated between the curves, not extended past their last point.'));
+  }
+}
+function soilPanel(){
+  const p=project;
+  return group('ground',L('Terrain','Ground'),'',field('water',L('Profondeur de la nappe','Water table depth'),p.water,'m',{min:0})
+      +choice('layering',L('Effet des couches','Layering effect'),p.layering||'none',[['none',L('Profondeur réelle','Actual depth')],['georgiadis',L('Profondeur équivalente (Georgiadis)','Equivalent depth (Georgiadis)')]]))
+    +p.layers.map((l,i)=>group(`layer${i}`,`${L('Couche','Layer')} ${i+1}`,`${inputText(l.top)} – ${inputText(l.bottom)} m`,
+      nameRow(`layers.${i}.name`,l.name,`${L('Nom de la couche','Name of layer')} ${i+1}`,'delete-layer',i,p.layers.length>1)
+      +field(`layers.${i}.bottom`,L('Bas, depuis le terrain','Bottom, from ground'),l.bottom,'m',{min:0})
+      +choice(`layers.${i}.type`,L('Modèle p-y','p-y model'),l.type,Object.entries(SOILS).map(([key,name])=>[key,name()]))
+      +field(`layers.${i}.gammaDry`,L('γ au-dessus de la nappe','γ above water'),l.gammaDry,'kN/m³',{min:0,max:100})
+      +field(`layers.${i}.gammaSat`,L('γ saturé','Saturated γ'),l.gammaSat,'kN/m³',{min:9.82,max:100})
+      +soilFields(l,`layers.${i}`)
+      +field(`layers.${i}.multiplier`,L('Multiplicateur de p','p-multiplier'),l.multiplier,'',{min:.01,max:10}))).join('')
+    +addButton('add-layer',L('Ajouter une couche','Add a layer'),p.layers.length>=30?'disabled':'');
+}
+
+function casePanel(){
+  return project.cases.map((c,i)=>{
+    const at=`cases.${i}`,loads=c.distributed||[],motion=c.soilMovement||[],embedded=project.L-project.free;
+    const body=nameRow(`${at}.name`,c.name,`${L('Nom du cas','Name of case')} ${i+1}`,'delete-case',i,project.cases.length>1)
+      +choice(`${at}.head`,L('Tête','Head'),c.head,Object.entries(HEADS).map(([key,name])=>[key,name()]))
+      +(imposesY(c)?field(`${at}.yHead`,L('Déplacement imposé','Imposed displacement'),c.yHead,'mm',{scale:1000}):field(`${at}.H`,L('Effort latéral H','Lateral load H'),c.H,'kN'))
+      +(imposesRotation(c)?field(`${at}.thetaHead`,L('Rotation imposée','Imposed rotation'),c.thetaHead??0,'mrad',{scale:1000}):field(`${at}.M`,'Moment M',c.M,'kN·m'))
+      +field(`${at}.N`,L('Effort axial N','Axial load N'),c.N??project.N??0,'kN',{title:L('Compression positive. Constant sur la hauteur, avec les effets du second ordre.','Compression positive. Constant along the pile, with second-order effects.')})
+      +loads.map((q,j)=>`<div class="sub-card"><div class="sub-head"><b>${L('Charge répartie','Distributed load')} ${j+1}</b><button type="button" class="icon-button" data-action="delete-load" data-index="${i}" data-row="${j}" aria-label="${L('Supprimer la charge répartie','Delete distributed load')} ${j+1}">×</button></div>${field(`${at}.distributed.${j}.top`,L('Haut, depuis la tête','Top, from the head'),q.top,'m',{min:0})}${field(`${at}.distributed.${j}.bottom`,L('Bas','Bottom'),q.bottom,'m',{min:0})}${field(`${at}.distributed.${j}.qTop`,L('q en haut','q at top'),q.qTop,'kN/m')}${field(`${at}.distributed.${j}.qBottom`,L('q en bas','q at bottom'),q.qBottom,'kN/m')}</div>`).join('')
+      +(motion.length?pairs(`${at}.soilMovement`,L('Mouvement du sol','Soil movement'),motion,[L('Profondeur (m)','Depth (m)'),'u (mm)'],[1,1000])
+        +help(L(`Du terrain (0 m) à la pointe (${inputText(embedded)} m).`,`From the ground line (0 m) to the toe (${inputText(embedded)} m).`)):'')
+      +`<div class="button-row"><button type="button" data-action="add-load" data-index="${i}">${L('Charge répartie','Distributed load')}</button>${motion.length?`<button type="button" data-action="clear-motion" data-index="${i}">${L('Retirer le mouvement','Remove movement')}</button>`:`<button type="button" data-action="add-motion" data-index="${i}">${L('Mouvement du sol','Soil movement')}</button>`}</div>`;
+    return group(`case${i}`,`${L('Cas','Case')} ${i+1}`,esc(HEADS[c.head]?.()||''),body,i===caseIndex);
+  }).join('')+addButton('add-case',L('Ajouter un cas','Add a case'),project.cases.length>=20?'disabled':'');
+}
+
+function optionPanel(){
+  const p=project;
+  return group('identity',L('Identification','Identification'),'',textField('author',L('Auteur','Author'),p.author||'')+textField('date','Date',p.date||'','date')
+      +`<label class="pairs"><span>${L('Commentaire','Comment')}</span><textarea data-path="comment" rows="4" maxlength="5000">${esc(p.comment||'')}</textarea></label>`)
+    +group('solver',L('Calcul','Solver'),`n = ${p.n}`,field('n',L('Éléments','Elements'),p.n,'',{min:4,max:400})+field('steps',L('Paliers de charge','Load steps'),p.steps,'',{min:1,max:100})
+      +field('maxIterations',L('Itérations par palier','Iterations per step'),p.maxIterations,'',{min:1,max:300})+field('tolerance',L('Tolérance','Tolerance'),p.tolerance,'',{min:1e-10,max:1e-3})
+      +field('regularization',L('Régularisation à l’origine','Regularization at the origin'),p.regularization,'y₅₀',{min:1e-8,max:.01,title:L('Rend finie la pente initiale des lois d’argile. Fraction de y₅₀.','Keeps the initial slope of the clay laws finite. Fraction of y₅₀.')}),false);
+}
+
+function renderInputs(){
+  $('#project-name').value=project.name;
+  $('#input-content').innerHTML={pile:pilePanel,soil:soilPanel,cases:casePanel,options:optionPanel}[inputPanel]();
+  $$('#input-content .qb-num').forEach(checkInput);
+  $$('[data-panel]').forEach(b=>{const on=b.dataset.panel===inputPanel;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;});
+}
+
+function setPath(path,value){
+  const keys=path.split('.'),last=keys.pop();
+  keys.reduce((object,key)=>object[key],project)[last]=value;
+}
+// Depths that were at the end of the pile, or at an interface, follow the value being edited.
+function follow(path,before){
+  const p=project,near=(a,b)=>Math.abs(a-b)<1e-9;
+  const layer=/^layers\.(\d+)\.bottom$/.exec(path),segment=/^sections\.(\d+)\.bottom$/.exec(path);
+  if(layer&&p.layers[+layer[1]+1])p.layers[+layer[1]+1].top=p.layers[layer[1]].bottom;
+  if(segment&&p.sections[+segment[1]+1])p.sections[+segment[1]+1].top=p.sections[segment[1]].bottom;
+  if(path!=='L'&&path!=='free')return;
+  const toe=p.L-p.free,oldToe=before.L-before.free;
+  if(!Number.isFinite(toe))return;
+  if(near(p.layers.at(-1).bottom,oldToe))p.layers.at(-1).bottom=toe;
+  if(p.sections&&near(p.sections.at(-1).bottom,before.L))p.sections.at(-1).bottom=p.L;
+  for(const c of p.cases){
+    if(c.distributed?.length&&near(c.distributed.at(-1).bottom,before.L))c.distributed.at(-1).bottom=p.L;
+    if(c.soilMovement?.length&&near(c.soilMovement.at(-1)[0],oldToe))c.soilMovement.at(-1)[0]=toe;
+  }
+}
+function setSoilType(layer,type){
+  layer.type=type;
+  for(const [key,value] of Object.entries(SOIL_DEFAULTS[type]||{}))layer[key]??=value;
+  if(type==='user'&&!(layer.curves?.length>1)){
+    const points=()=>[[0,0],[.01,100],[.1,200]];
+    layer.curves=[{z:layer.top,points:points()},{z:layer.bottom,points:points()}];
+  }
+}
+function setHead(item,head){
+  item.head=head;
+  if(imposesY(item)){item.yHead??=.005;item.H=0;}else delete item.yHead;
+  if(imposesRotation(item)){item.thetaHead??=0;item.M=0;}else delete item.thetaHead;
+}
+
+function onInput(el){
+  if(el.dataset.pairs){
+    const path=el.dataset.pairs;
+    try{setPath(path,parsePairs(el.value,el.dataset.scale.split(',').map(Number)));pendingText.delete(path);el.classList.remove('num-err');}
+    catch(error){pendingText.set(path,{text:el.value,message:error.message});el.classList.add('num-err');}
+    changed();return;
+  }
+  const path=el.dataset.path;if(!path)return;
+  if(el.tagName==='SELECT'){
+    const layer=/^layers\.(\d+)\.type$/.exec(path),head=/^cases\.(\d+)\.head$/.exec(path);
+    if(layer){forgetPending(`layers.${layer[1]}.`);setSoilType(project.layers[layer[1]],el.value);}
+    else if(head)setHead(project.cases[head[1]],el.value);
+    else setPath(path,el.value);
+    renderInputs();changed();$(`[data-path="${path}"]`)?.focus();return;
+  }
+  if(!el.classList.contains('qb-num')){setPath(path,el.value);changed();return;}
+  const typed=checkInput(el),before={L:project.L,free:project.free};
+  // An invalid entry keeps the old end depths, so that the next valid one still moves them.
+  if(['L','free'].includes(path)&&!Number.isFinite(typed)){pendingText.set(path,{text:el.value,message:L('nombre attendu','number expected')});changed();return;}
+  pendingText.delete(path);
+  setPath(path,Number((typed/Number(el.dataset.scale)).toPrecision(12)));follow(path,before);
+  const props=$('#section-props');if(props)props.innerHTML=stiffnessText();
+  changed();
+}
+function forgetPending(prefix=''){for(const key of [...pendingText.keys()])if(key.startsWith(prefix))pendingText.delete(key);}
+
+function onAction(b){
+  const p=project,i=Number(b.dataset.index),j=Number(b.dataset.row);
+  const target=b.dataset.section===undefined?null:b.dataset.section?p.sections[b.dataset.section.split('.')[1]]:p;
+  const merge=(list,k)=>{if(k<list.length-1)list[k+1].top=list[k].top;else list[k-1].bottom=list[k].bottom;list.splice(k,1);};
+  const split=list=>{const last=list.at(-1),next=clone(last);last.bottom=next.top=(last.top+last.bottom)/2;list.push(next);return [last,next];};
+  switch(b.dataset.action){
+    case 'enable-bending':target.momentCurve=defaultMomentCurve(target.EI||sectionEI());target.curveN=p.cases[caseIndex].N??p.N??0;break;
+    case 'clear-bending':delete target.momentCurve;delete target.curveN;break;
+    case 'enable-sections':{const EI=Number(sectionEI().toPrecision(6));p.sections=[{top:0,bottom:p.L,EI},];split(p.sections);break;}
+    case 'add-section':split(p.sections);break;
+    case 'delete-section':merge(p.sections,i);break;
+    case 'clear-sections':delete p.sections;break;
+    case 'add-layer':{
+      const [upper,lower]=split(p.layers);
+      for(const [top,bottom] of [['suTop','suBottom'],['ocrTop','ocrBottom']])if(Number.isFinite(upper[top]))upper[bottom]=lower[top]=(upper[top]+upper[bottom])/2;
+      lower.name=`${L('Couche','Layer')} ${p.layers.length}`;break;
+    }
+    case 'delete-layer':merge(p.layers,i);break;
+    case 'add-curve':{const l=p.layers[b.dataset.layer],last=clone(l.curves.at(-1));last.z+=1;l.curves.push(last);break;}
+    case 'delete-curve':p.layers[b.dataset.layer].curves.splice(j,1);break;
+    case 'add-case':p.cases.push({name:`${L('Cas','Case')} ${p.cases.length+1}`,H:100,M:0,head:'free',...(p.cases.at(-1).N!==undefined?{N:p.cases.at(-1).N}:{})});caseIndex=p.cases.length-1;break;
+    case 'delete-case':p.cases.splice(i,1);caseIndex=Math.min(caseIndex>i?caseIndex-1:caseIndex,p.cases.length-1);break;
+    case 'add-load':{const loads=p.cases[i].distributed??=[],top=loads.at(-1)?.bottom??0;if(top>=p.L)loads.at(-1).bottom=(loads.at(-1).top+p.L)/2;loads.push({top:loads.at(-1)?.bottom??0,bottom:p.L,qTop:5,qBottom:5});break;}
+    case 'delete-load':p.cases[i].distributed.splice(j,1);if(!p.cases[i].distributed.length)delete p.cases[i].distributed;break;
+    case 'add-motion':p.cases[i].soilMovement=[[0,.01],[p.L-p.free,0]];break;
+    case 'clear-motion':delete p.cases[i].soilMovement;break;
+    default:return;
+  }
+  forgetPending();renderInputs();changed(true);
+}
+</script>
+  <script>
+"use strict";
+// Results: case band, sketch, profiles along the depth, p-y curves and station table.
+
+const QUANTITIES=[
+  {key:'y',symbol:'y',scale:1000,unit:'mm',color:'#9d762e',ink:'#81601f',label:()=>L('Déplacement','Displacement')},
+  {key:'theta',symbol:'θ',scale:1000,unit:'mrad',color:'#5d7684',ink:'#4c6472',label:()=>'Rotation'},
+  {key:'M',symbol:'M',scale:1,unit:'kN·m',color:'#008378',ink:'#00766c',label:()=>'Moment'},
+  {key:'V',symbol:'V',scale:1,unit:'kN',color:'#407dcc',ink:'#3567ad',label:()=>L('Effort tranchant','Shear')},
+  {key:'p',symbol:'p',scale:1,unit:'kN/m',color:'#7a5bb5',ink:'#6d5aa8',label:()=>L('Réaction du sol','Soil reaction')},
+];
+const PLOT_TOP=34,PLOT_BOTTOM=14;
+const layerAt=depth=>project.layers.find(l=>depth>=l.top-1e-10&&depth<l.bottom-1e-10)||project.layers.at(-1);
+const embedded=()=>project.L-project.free;
+const placeholder=()=>`<p class="empty">${running?L('Calcul en cours…','Analysis in progress…'):L('Corriger les données pour obtenir les résultats.','Correct the input to get the results.')}</p>`;
+
+function renderBand(){
+  $('#case-band').innerHTML=project.cases.map((c,i)=>`<button type="button" data-case="${i}" aria-pressed="${i===caseIndex}"${i===caseIndex?' class="active"':''}>${esc(c.name||`${L('Cas','Case')} ${i+1}`)}</button>`).join('');
+  const c=project.cases[caseIndex],N=c.N??project.N??0,sum=(c.distributed||[]).reduce((a,q)=>a+(q.qTop+q.qBottom)/2*(q.bottom-q.top),0);
+  $('#load-caption').textContent=[
+    imposesY(c)?`y = ${fmtAuto(c.yHead*1000)} mm`:`H = ${fmtAuto(c.H)} kN`,
+    imposesRotation(c)?`θ = ${fmtAuto((c.thetaHead||0)*1000)} mrad`:`M = ${fmtAuto(c.M)} kN·m`,
+    ...(N?[`N = ${fmtAuto(N)} kN`]:[]),...(sum?[`Σq = ${fmtAuto(sum)} kN`]:[]),...(c.soilMovement?.length?[L('sol en mouvement','moving soil')]:[]),
+  ].join('   ');
+  $('#structure-name').textContent=project.name;
+}
+function renderMetrics(){
+  const r=result,at=z=>`${L('à','at')} z = ${fmt(z)} m`;
+  $('#metrics').innerHTML=[
+    [L('Déplacement en tête','Head displacement'),r?.y0*1000,'mm'],
+    [L('Rotation en tête','Head rotation'),r?.theta0*1000,'mrad'],
+    [L('Moment max |M|','Max |M|'),r?.maxM.value,'kN·m',r&&at(r.maxM.z)],
+    [L('Effort tranchant max |V|','Max |V|'),r?.maxV.value,'kN',r&&at(r.maxV.z)],
+  ].map(([label,value,unit,where])=>`<div class="metric"><div class="metric-label">${label}</div><div class="metric-value">${fmtAuto(value)} <small>${unit}</small></div><div class="metric-location">${r&&where||''}</div></div>`).join('');
+}
+function checkItems(){
+  if(!result)return [];
+  const r=result,item=project.cases[caseIndex],gap=100*Math.max(Math.abs(r.forceError),Math.abs(r.momentError)),items=[];
+  if(imposesY(item))items.push([L('Réaction H en tête','Head reaction H'),`${fmtAuto(r.reactionH)} kN`]);
+  if(imposesRotation(item))items.push([L('Réaction M en tête','Head reaction M'),`${fmtAuto(r.headReaction)} kN·m`]);
+  items.push([L('Écart d’équilibre','Equilibrium gap'),gap<.001?`< ${fmt(.001,3)} %`:`${fmt(gap,3)} %`,gap>.1]);
+  if(mesh)items.push([L(`Écart avec ${mesh.n} éléments`,`Difference with ${mesh.n} elements`),`${fmt(mesh.max)} %`,mesh.max>1]);
+  if(r.isoAlpha>0)items.push([L('α moyen','Average α'),fmt(r.isoAlpha,3)]);
+  if(project.layering==='georgiadis'&&r.equivalentLayerTops)items.push([L('Profondeurs équivalentes aux toits','Equivalent depths at layer tops'),`${r.equivalentLayerTops.map(v=>fmt(v)).join(' ; ')} m`]);
+  return items;
+}
+function renderChecks(){
+  $('#checks').innerHTML=checkItems().map(([label,value,warn])=>`<span${warn?' class="warn"':''}>${label} <b>${value}</b></span>`).join('');
+  $('#checks').classList.toggle('hidden',!result);
+}
+
+function valuesAt(z,r=result){
+  const nodes=r.profile||r.nodes,j=nodes.findIndex(n=>n.z>=z);
+  if(j<=0)return {...nodes[j<0?nodes.length-1:0]};
+  const a=nodes[j-1],b=nodes[j],t=(z-a.z)/(b.z-a.z),out={...a,z};
+  for(const key of ['y','ySoil','yRelative','theta','M','V','p','sigma'])out[key]=a[key]+t*(b[key]-a[key]);
+  return out;
+}
+const depthScale=(height,p=project)=>z=>PLOT_TOP+z/p.L*(height-PLOT_TOP-PLOT_BOTTOM);
+function niceTicks(length,count=5){
+  const raw=length/count,power=10**Math.floor(Math.log10(raw)),step=[1,2,5,10].map(k=>k*power).find(s=>s>=raw*(1-1e-9));
+  return Array.from({length:Math.floor(length/step+1e-9)+1},(_,i)=>Number((i*step).toPrecision(12)));
+}
+const depthTicks=()=>niceTicks(project.L,7);
+
+function sketchSvg(width,height){
+  const p=project,Y=depthScale(height),left=30,right=width-6,bottom=Y(p.L),shaft=left+44,item=p.cases[caseIndex],load='#ffc978';
+  const fills={clay:'#31566c',stiff_clay:'#2b4a60',iso_clay:'#31566c',sand:'#6a6147',reese_sand:'#6a6147',weak_rock:'#59606b',linear:'#4a5568',user:'#4a5568'};
+  const text=(x,y,value,fill,anchor='start',size=11)=>`<text x="${x}" y="${y}" text-anchor="${anchor}" style="fill:${fill};font-size:${size}px">${value}</text>`;
+  const arrow=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${load}" stroke-width="1.6" marker-end="url(#arrow)"/>`;
+  let svg=`<defs><marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="${load}"/></marker></defs>`;
+  p.layers.forEach((l,i)=>{
+    const a=Y(Math.min(p.L,l.top+p.free)),b=Y(Math.min(p.L,l.bottom+p.free));if(!(b>a))return;
+    svg+=`<rect x="${left}" y="${a}" width="${right-left}" height="${b-a}" fill="${fills[l.type]}"/>`;
+    if(i)svg+=`<line x1="${left}" x2="${right}" y1="${a}" y2="${a}" stroke="#9db4c0" stroke-opacity=".6"/>`;
+    const name=(l.name||SOILS[l.type]()),room=Math.floor((right-shaft-18)/6.2);
+    if(b-a>16)svg+=`<g><title>${esc(name)}, ${esc(SOILS[l.type]())}</title>${text(right-7,(a+b)/2+4,esc(name.length>room?name.slice(0,room-1)+'…':name),'#e3edf1','end')}</g>`;
+  });
+  for(const z of depthTicks())svg+=text(left-6,Y(z)+4,fmt(z,Number.isInteger(z)?0:1),'#a6bfca','end');
+  const ground=Y(p.free),water=Y(p.free+p.water);
+  svg+=`<line x1="${left}" x2="${right}" y1="${ground}" y2="${ground}" stroke="#cfe0d6" stroke-width="1.5"/>`;
+  if(water<=bottom)svg+=`<line x1="${left}" x2="${right}" y1="${water}" y2="${water}" stroke="#78cbe7" stroke-dasharray="5 4"/>`+text(right-7,water-5,L('nappe','water'),'#9bdaf0','end',10.5);
+  svg+=`<rect x="${shaft-5}" y="${Y(0)}" width="10" height="${bottom-Y(0)}" fill="#8cddc7"/>`;
+  for(const q of item.distributed||[])for(let k=0;k<5;k++){
+    const t=(k+.5)/5,z=q.top+(q.bottom-q.top)*t,value=q.qTop+(q.qBottom-q.qTop)*t,peak=Math.max(...item.distributed.flatMap(d=>[Math.abs(d.qTop),Math.abs(d.qBottom)]),1e-12);
+    if(value)svg+=value>0?arrow(shaft-9-18*value/peak,Y(z),shaft-7,Y(z)):arrow(shaft+9-18*value/peak,Y(z),shaft+7,Y(z));
+  }
+  const H=imposesY(item)?item.yHead:item.H,M=imposesRotation(item)?item.thetaHead||0:item.M;
+  if(H)svg+=H>0?arrow(shaft-34,PLOT_TOP-2,shaft-7,PLOT_TOP-2):arrow(shaft+34,PLOT_TOP-2,shaft+7,PLOT_TOP-2);
+  if(M)svg+=`<path d="M${shaft-11} ${PLOT_TOP-12}A12 12 0 0 1 ${shaft+11} ${PLOT_TOP-12}" transform="${M>0?'':`translate(${2*shaft} 0) scale(-1 1)`}" fill="none" stroke="${load}" stroke-width="1.6" marker-end="url(#arrow)"/>`;
+  if(imposesRotation(item))svg+=`<line x1="${shaft-13}" x2="${shaft+13}" y1="${Y(0)}" y2="${Y(0)}" stroke="#fff" stroke-width="4"/>`;
+  if(result){
+    const nodes=result.profile||result.nodes,peak=Math.max(...nodes.map(n=>Math.abs(n.y)),1e-12);
+    svg+=`<polyline points="${nodes.map(n=>`${(shaft+24*n.y/peak).toFixed(1)},${Y(n.z).toFixed(1)}`).join(' ')}" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+  }
+  return `<svg class="plot" data-plot="sketch" width="${width}" height="${height}" role="img" aria-label="${L('Pieu, couches de sol, nappe et charges','Pile, soil layers, water table and loads')}">${svg}<g class="cursor"></g></svg>`;
+}
+
+function plotFrame(q,width,labels){
+  const nodes=result.profile||result.nodes,motion=q.key==='y'&&project.cases[caseIndex].soilMovement?.length;
+  const values=nodes.map(n=>n[q.key]*q.scale),soil=motion?nodes.map(n=>n.ySoil*q.scale):[];
+  const max=Math.max(0,...values,...soil),min=Math.min(0,...values,...soil),left=labels?34:14,right=width-14;
+  const span=max-min||1,pad=.06*span;
+  return {nodes,soil,left,right,values,X:v=>left+(v-min+pad)/(span+2*pad)*(right-left)};
+}
+function plotSvg(q,width,height,labels){
+  const {nodes,soil,left,right,values,X}=plotFrame(q,width,labels),Y=depthScale(height),zero=X(0),point=(v,i)=>`${X(v).toFixed(1)},${Y(nodes[i].z).toFixed(1)}`;
+  let svg='';
+  for(const z of depthTicks())svg+=`<line x1="${left}" x2="${right}" y1="${Y(z)}" y2="${Y(z)}" stroke="#edf2f5"/>${labels?`<text x="${left-6}" y="${Y(z)+4}" text-anchor="end">${fmt(z,Number.isInteger(z)?0:1)}</text>`:''}`;
+  for(const l of project.layers.slice(1)){const z=l.top+project.free;if(z<project.L)svg+=`<line x1="${left}" x2="${right}" y1="${Y(z)}" y2="${Y(z)}" stroke="#c3d1d9" stroke-dasharray="2 3"/>`;}
+  if(project.free>0)svg+=`<line x1="${left}" x2="${right}" y1="${Y(project.free)}" y2="${Y(project.free)}" stroke="#7f98a6"/>`;
+  svg+=`<line x1="${zero}" x2="${zero}" y1="${PLOT_TOP}" y2="${Y(project.L)}" stroke="#9fb3be"/><text x="${zero}" y="${PLOT_TOP-8}" text-anchor="middle">0</text>`;
+  svg+=`<path d="M${zero},${Y(0)} L${values.map(point).join(' L')} L${zero},${Y(project.L)}Z" fill="${q.color}" fill-opacity=".13"/><polyline points="${values.map(point).join(' ')}" fill="none" stroke="${q.color}" stroke-width="2" stroke-linejoin="round"/>`;
+  if(soil.length)svg+=`<polyline points="${soil.map(point).join(' ')}" fill="none" stroke="#17374b" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+  // Largest value of each sign.
+  const peaks=[values.indexOf(Math.max(...values)),values.indexOf(Math.min(...values))].filter((i,k)=>(k?-1:1)*values[i]>.03*Math.max(...values.map(Math.abs)));
+  svg+='<g class="peaks">'+[...new Set(peaks)].map(i=>{
+    const x=X(values[i]),toLeft=x>(left+right)/2,y=Math.max(PLOT_TOP+10,Math.min(height-6,Y(nodes[i].z)+4));
+    return `<text class="value-label" data-y="${y}" x="${toLeft?Math.min(x-6,right):Math.max(x+6,left)}" y="${y}" text-anchor="${toLeft?'end':'start'}" style="fill:${q.ink}">${fmtAuto(values[i])}</text>`;
+  }).join('')+'</g>';
+  return `<svg class="plot" data-plot="${q.key}" width="${width}" height="${height}" role="img" aria-label="${q.label()} (${q.unit})">${svg}<g class="cursor"></g></svg>`;
+}
+// Static drawing, also used by the printed report.
+function profileMarkup(sketchWidth,plotWidth,height,labels){
+  return `<div class="profile profile-sketch"><h3>${L('Pieu et sols','Pile and soils')}<small>z (m)</small></h3>${sketchSvg(sketchWidth,height)}</div>`
+    +QUANTITIES.map(q=>`<div class="profile"><h3 style="color:${q.ink}">${q.label()}<small>${q.symbol} (${q.unit})</small></h3>${plotSvg(q,plotWidth,height,labels)}</div>`).join('');
+}
+let plotSize={};
+function renderDiagrams(){
+  if(!result){$('#profiles').innerHTML='';$('#profiles').classList.add('hidden');$('#station-readout').innerHTML=placeholder();return;}
+  const box=$('#profiles');box.classList.remove('hidden');
+  const total=box.clientWidth,narrow=total<760,columns=narrow?2:6,sketch=narrow?Math.floor(total/2)-1:Math.min(210,Math.floor(total/5.5));
+  const width=narrow?Math.floor(total/2)-1:Math.floor((total-sketch)/5)-1,height=narrow?320:Math.max(360,Math.min(640,innerHeight-410));
+  plotSize={width,height,labels:narrow};
+  box.style.gridTemplateColumns=narrow?'1fr 1fr':`${sketch}px repeat(5,minmax(0,1fr))`;
+  box.dataset.columns=columns;
+  box.innerHTML=profileMarkup(sketch,width,height,narrow);
+  renderCursor();
+}
+function renderCursor(){
+  if(!result||view!=='diagrams')return;
+  station=Math.max(0,Math.min(project.L,station));
+  const at=valuesAt(station),{width,height,labels}=plotSize,y=depthScale(height)(station);
+  $$('#profiles [data-plot]').forEach(svg=>{
+    const q=QUANTITIES.find(item=>item.key===svg.dataset.plot),w=Number(svg.getAttribute('width'));
+    if(!q){svg.querySelector('.cursor').innerHTML=`<line x1="30" x2="${w-6}" y1="${y}" y2="${y}" stroke="#ffc978" stroke-width="1.2"/>`;return;}
+    const {left,right,X}=plotFrame(q,width,labels),value=at[q.key]*q.scale,x=X(value),toLeft=x>(left+right)/2,ty=y<PLOT_TOP+16?y+15:y-6;
+    svg.querySelector('.cursor').innerHTML=`<line x1="${left}" x2="${right}" y1="${y}" y2="${y}" stroke="#426774" stroke-dasharray="3 3"/><circle cx="${x}" cy="${y}" r="4" fill="${q.color}" stroke="#fff" stroke-width="1.5"/><text class="value-label" x="${toLeft?x-7:x+7}" y="${ty}" text-anchor="${toLeft?'end':'start'}">${fmtAuto(value)}</text>`;
+    svg.querySelectorAll('.peaks text').forEach(t=>t.classList.toggle('hidden',Math.abs(Number(t.dataset.y)-ty)<14));
+  });
+  const input=$('#station');if(document.activeElement!==input)input.value=inputText(Number(station.toFixed(2)));
+  $('#station-slider').max=project.L;$('#station-slider').value=station;
+  const moving=project.cases[caseIndex].soilMovement?.length;
+  $('#station-readout').innerHTML=`<span>z <b>${fmt(station)} m</b></span>`+QUANTITIES.map(q=>`<span>${q.symbol} <b style="color:${q.ink}">${fmtAuto(at[q.key]*q.scale)} ${q.unit}</b></span>`).join('')
+    +(moving?`<span class="dash-key">${L('u du sol','soil u')} <b>${fmtAuto(at.ySoil*1000)} mm</b></span>`:'')+`<span>${station<project.free?L('longueur libre','free length'):esc(layerAt(station-project.free).name||'')}</span>`;
+}
+
+// Largest displacement a user curve covers at this depth.
+function userLimit(depth){
+  const layer=layerAt(depth);if(layer.type!=='user')return Infinity;
+  const curves=layer.curves;let j=1;while(j<curves.length-1&&depth>curves[j].z)j++;
+  const a=curves[j-1],b=curves[j],t=(depth-a.z)/(b.z-a.z),end=c=>c.points.at(-1)[0];
+  return t<=1e-12?end(a):t>=1-1e-12?end(b):Math.min(end(a),end(b));
+}
+function renderCurve(){
+  const box=$('#curve-content');
+  if(!check().ok){box.innerHTML=placeholder();return;}
+  inspection=Math.max(0,Math.min(embedded(),inspection));
+  const input=$('#inspect-depth');if(document.activeElement!==input)input.value=inputText(Number(inspection.toFixed(2)));
+  $('#inspect-slider').max=embedded();$('#inspect-slider').value=inspection;
+  const at=result?valuesAt(inspection+project.free):null,limit0=userLimit(inspection),y0=Math.min(Math.abs(at?.yRelative||0),limit0);
+  const base=PileEngine.curve(y0,inspection,project),limit=Math.min(limit0,Math.max(y0*1.5,PileExport.rangeHint(base),.01));
+  const points=Array.from({length:161},(_,i)=>{const y=limit*(i/160)**2;return [y,PileEngine.curve(y,inspection,project).p];});
+  const width=Math.max(300,box.clientWidth-(box.clientWidth>720?250:0)),height=340,left=58,right=width-18,top=18,bottom=height-42;
+  const peak=Math.max(...points.map(q=>q[1]),1e-12),maxP=peak*1.06,X=y=>left+y/limit*(right-left),Y=v=>bottom-v/maxP*(bottom-top);
+  let svg='';
+  for(const y of niceTicks(limit*1000))svg+=`<line x1="${X(y/1000)}" x2="${X(y/1000)}" y1="${top}" y2="${bottom}" stroke="#edf2f5"/><text x="${X(y/1000)}" y="${bottom+17}" text-anchor="middle">${inputText(y)}</text>`;
+  for(const p of niceTicks(maxP))svg+=`<line x1="${left}" x2="${right}" y1="${Y(p)}" y2="${Y(p)}" stroke="#edf2f5"/><text x="${left-7}" y="${Y(p)+4}" text-anchor="end">${inputText(p)}</text>`;
+  svg+=`<path d="M${left} ${bottom}H${right}M${left} ${top}V${bottom}" stroke="#9fb3be" fill="none"/><polyline points="${points.map(([y,p])=>`${X(y).toFixed(1)},${Y(p).toFixed(1)}`).join(' ')}" fill="none" stroke="#7a5bb5" stroke-width="2.2"/><text x="${(left+right)/2}" y="${height-6}" text-anchor="middle">y (mm)</text><text x="${left+7}" y="${top+6}">p (kN/m)</text>`;
+  if(at)svg+=`<path d="M${X(y0)} ${bottom}V${Y(base.p)}H${left}" fill="none" stroke="#b66c16" stroke-dasharray="4 3"/><circle cx="${X(y0)}" cy="${Y(base.p)}" r="5" fill="#b66c16" stroke="#fff" stroke-width="2"/>`;
+  const layer=layerAt(inspection),stats=[
+    [L('Couche','Layer'),esc(layer.name||'')],[L('Modèle','Model'),SOILS[layer.type]()],
+    ...(at?[[L('y relatif au sol','y relative to the soil'),`${fmtAuto(at.yRelative*1000)} mm`],[L('p mobilisé','Mobilized p'),`${fmtAuto(base.p)} kN/m`]]:[]),
+    [L('p ultime','Ultimate p'),Number.isFinite(base.pu)?`${fmtAuto(base.pu)} kN/m`:L('sans limite','no limit')],
+    ...(at&&base.pu>0?[[L('Taux de mobilisation','Mobilization ratio'),`${fmt(100*base.p/base.pu,0)} %`]]:[]),
+    ...(base.y50?[['y₅₀',`${fmtAuto(base.y50*1000)} mm`]]:base.yrm?[['yrm',`${fmtAuto(base.yrm*1000)} mm`]]:[]),
+    ['σ′v',`${fmtAuto(base.sigma)} kPa`],
+  ];
+  box.innerHTML=`<div class="curve-layout"><svg class="py-plot" width="${width}" height="${height}" role="img" aria-label="${L('Courbe p-y à la profondeur choisie','p-y curve at the chosen depth')}">${svg}</svg><dl class="curve-stats">${stats.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>`;
+}
+
+function stationTable(r=result){
+  const head=[['z','m'],['y','mm'],['θ','mrad'],['M','kN·m'],['V','kN'],['p','kN/m'],[L('u sol','soil u'),'mm'],['σ′v','kPa'],['EI','kN·m²'],[L('Couche','Layer'),'']];
+  return `<table><thead><tr>${head.map(([a,b])=>`<th scope="col">${a}${b?`<small>${b}</small>`:''}</th>`).join('')}</tr></thead><tbody>${r.nodes.map((n,i)=>`<tr data-station="${i}"><td>${fmt(n.z,3)}</td><td>${fmt(n.y*1000,3)}</td><td>${fmt(n.theta*1000,3)}</td><td>${fmt(n.M,2)}</td><td>${fmt(n.V,2)}</td><td>${fmt(n.p,2)}</td><td>${fmt(n.ySoil*1000,3)}</td><td>${fmt(n.sigma,1)}</td><td>${fmt(n.EI,0)}</td><td>${n.soilDepth<0?L('longueur libre','free length'):esc(n.layer?.name||n.layer||'')}</td></tr>`).join('')}</tbody></table>`;
+}
+function renderView(){
+  $$('[data-view]').forEach(b=>{const on=b.dataset.view===view;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;});
+  for(const name of ['diagrams','curves','table']){$(`#${name}-view`).classList.toggle('hidden',name!==view);$(`#${name}-controls`)?.classList.toggle('hidden',name!==view||(name==='diagrams'&&!result));}
+  if(view==='diagrams')renderDiagrams();
+  else if(view==='curves')renderCurve();
+  else $('#table-view').innerHTML=result?`<div class="table-scroll">${stationTable()}</div>`:placeholder();
+}
+function renderResults(){renderBand();renderMetrics();renderView();renderChecks();}
+</script>
+  <script>
+"use strict";
+// Printable report of the case on screen: one HTML file without any link or script.
+
+const REPORT_CSS=`body{font:13px/1.5 "Segoe UI",Arial,sans-serif;color:#17374b;margin:28px auto;max-width:1120px;padding:0 16px}h1{font-size:24px;color:#102d41;margin:0}h2{font-size:16px;color:#102d41;margin:24px 0 8px;break-after:avoid}h3{font-size:13px;margin:14px 0 4px;break-after:avoid}p{margin:6px 0}.meta{color:#566e7c}.warning{border:1px solid #d9b36a;background:#fff9ec;border-radius:7px;padding:8px 12px;margin:12px 0}table{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:11px}.wide{width:100%}th,td{padding:4px 8px;border-bottom:1px solid #dce5eb;text-align:right}th{background:#edf3f6}th small{display:block;font-weight:400}.facts th,.facts td,td.text,th.text{text-align:left}thead{display:table-header-group}tr{break-inside:avoid}.key b{font-size:16px}.profiles{display:grid;grid-template-columns:180px repeat(5,1fr);break-inside:avoid;margin-top:8px}.profile h3{text-align:center;font-size:12px}.profile h3 small{display:block;font-weight:400;color:#566e7c}.profile-sketch{background:#102d41;border-radius:7px}.profile-sketch h3,.profile-sketch h3 small{color:#d3e2e9}svg{display:block}svg text{font:11px "Segoe UI",Arial,sans-serif;fill:#5d7684}.value-label{font-weight:600;paint-order:stroke;stroke:#fff;stroke-width:3px}dt{font-weight:600;margin-top:6px}dd{margin:0 0 0 16px}@page{size:letter landscape;margin:12mm}@media print{body{margin:0;max-width:none;padding:0}}`;
+
+function inputTables(){
+  const p=project,row=(a,b)=>`<tr><th class="text" scope="row">${a}</th><td class="text">${b}</td></tr>`,num=(v,unit='')=>`${inputText(v)}${unit?' '+unit:''}`;
+  const section={solid:L('cercle plein','solid circle'),tube:L('tube','tube'),custom:L('inertie saisie','user inertia')}[p.section];
+  const pile=[
+    row(L('Longueur','Length'),num(p.L,'m')),row(L('Longueur libre','Free length'),num(p.free,'m')),row(L('Diamètre','Diameter'),num(p.D,'m')),
+    row('Section',section+(p.section==='tube'?`, ${num(p.t*1000,'mm')}`:'')),row('E',num(p.E,'GPa')),row('EI',`${fmt(sectionEI(),0)} kN·m²`),
+    row(L('Nappe','Water table'),num(p.water,'m')),row(L('Effet des couches','Layering effect'),p.layering==='georgiadis'?'Georgiadis':L('profondeur réelle','actual depth')),
+    ...(p.sections||[]).map((s,i)=>row(`${L('Tronçon','Segment')} ${i+1}`,`${num(s.top)} – ${num(s.bottom,'m')}, EI = ${fmt(s.EI,0)} kN·m²${s.momentCurve?`, M–κ : ${curveText(s.momentCurve)}`:''}`)),
+    ...(p.momentCurve?[row('M–κ',`N = ${num(p.curveN,'kN')} : ${curveText(p.momentCurve)}`)]:[]),
+  ].join('');
+  const names={suTop:L('Su haut','Su top'),suBottom:L('Su bas','Su bottom'),eps50:'ε₅₀',J:'J',suAvg:L('Su moyen','average Su'),phi:'φ′',k:'k',qu:'qu',Erm:'Erm',RQD:'RQD',krm:'krm',ocrTop:L('OCR haut','OCR top'),ocrBottom:L('OCR bas','OCR bottom'),plasticity:L('Ip','PI'),teRatio:'Su TE/DSS',alphaAvg:L('α moyen','average α'),su0:L('Su au terrain','Su at ground')};
+  const units={suTop:'kPa',suBottom:'kPa',suAvg:'kPa',su0:'kPa',phi:'°',k:'kN/m³',qu:'kPa',Erm:'kPa',RQD:'%',plasticity:'%'};
+  const used={clay:['suTop','suBottom','eps50','J'],stiff_clay:['suTop','suBottom','eps50','suAvg'],iso_clay:['suTop','suBottom','ocrTop','ocrBottom','plasticity','teRatio','alphaAvg','su0'],sand:['phi','k'],reese_sand:['phi','k'],weak_rock:['qu','Erm','RQD','krm'],linear:['k'],user:[]};
+  const layers=p.layers.map(l=>`<tr><td class="text">${esc(l.name)}</td><td>${num(l.top)} – ${num(l.bottom)}</td><td class="text">${SOILS[l.type]()}</td><td>${num(l.gammaDry)}</td><td>${num(l.gammaSat)}</td><td class="text">${[
+      ...used[l.type].filter(key=>!(['suAvg','alphaAvg','su0'].includes(key)&&!l[key])).map(key=>`${key==='k'&&l.type==='linear'?'K':names[key]} = ${num(l[key],key==='k'&&l.type==='linear'?'kN/m²':units[key])}`),
+      ...(l.type==='iso_clay'?[l.gap==='yes'?L('avec décollement','with gapping'):L('sans décollement','without gapping')]:[]),
+      ...(l.type==='user'?l.curves.map(c=>`${num(c.z,'m')} : ${curveText(c.points)}`):[]),
+    ].join(', ')}</td><td>${num(l.multiplier)}</td></tr>`).join('');
+  return `<h2>${L('Données','Input')}</h2><table class="facts">${pile}</table>
+<h3>${L('Couches, depuis le terrain','Layers, from the ground line')}</h3><table class="wide"><thead><tr><th class="text">${L('Couche','Layer')}</th><th>m</th><th class="text">${L('Modèle','Model')}</th><th>γ<small>kN/m³</small></th><th>γ sat<small>kN/m³</small></th><th class="text">${L('Paramètres','Parameters')}</th><th>${L('Multiplicateur','p-multiplier')}</th></tr></thead><tbody>${layers}</tbody></table>`;
+}
+const curveText=points=>points.map(([a,b])=>`(${inputText(a)} ; ${inputText(b)})`).join(' ');
+
+function reportHtml(){
+  const p=project,c=p.cases[caseIndex],r=result,loads=[
+    [L('Tête','Head'),HEADS[c.head]()],
+    imposesY(c)?['y',`${fmtAuto(c.yHead*1000)} mm`]:['H',`${fmtAuto(c.H)} kN`],
+    imposesRotation(c)?['θ',`${fmtAuto((c.thetaHead||0)*1000)} mrad`]:['M',`${fmtAuto(c.M)} kN·m`],
+    ['N',`${fmtAuto(r.N)} kN`],
+    ...(c.distributed||[]).map(q=>[L('Charge répartie','Distributed load'),`${inputText(q.top)} – ${inputText(q.bottom)} m, ${inputText(q.qTop)} → ${inputText(q.qBottom)} kN/m`]),
+    ...(c.soilMovement?.length?[[L('Mouvement du sol (m ; mm)','Soil movement (m ; mm)'),curveText(c.soilMovement.map(([z,u])=>[z,u*1000]))]]:[]),
+  ];
+  const results=[
+    [L('Déplacement en tête','Head displacement'),`${fmtAuto(r.y0*1000)} mm`],[L('Rotation en tête','Head rotation'),`${fmtAuto(r.theta0*1000)} mrad`],
+    ['Max |M|',`${fmtAuto(r.maxM.value)} kN·m, z = ${fmt(r.maxM.z)} m`],['Max |V|',`${fmtAuto(r.maxV.value)} kN, z = ${fmt(r.maxV.z)} m`],...checkItems(),
+  ];
+  const facts=rows=>`<table class="facts">${rows.map(([a,b])=>`<tr><th scope="row">${a}</th><td>${b}</td></tr>`).join('')}</table>`;
+  const day=p.date||new Date().toLocaleDateString('sv');
+  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(p.name)} – QuickerPile</title><style>${REPORT_CSS}</style></head><body>
+<h1>${esc(p.name)}</h1><p class="meta">${[esc(p.author||''),esc(day),`QuickerPile ${QP_META.version}`].filter(Boolean).join(', ')}</p>${p.comment?`<p>${esc(p.comment)}</p>`:''}
+<p class="warning">${WARNING()}</p>
+<h2>${esc(c.name)}</h2>${facts(loads)}
+<h2>${L('Résultats','Results')}</h2><div class="key">${facts(results)}</div>
+<div class="profiles">${profileMarkup(180,172,430,false)}</div>
+${inputTables()}
+<h2>${L('Stations','Stations')}</h2>${stationTable().replace('<table>','<table class="wide">')}
+<h2>${L('Méthode','Method')}</h2>${methodHtml()}</body></html>`;
+}
+</script>
+  <script>
+"use strict";
+// State, analysis worker, files, undo and events.
+
+let project,caseIndex=0,inputPanel='pile',view='diagrams',station=0,inspection=2;
+let result=null,mesh=null,running=false,stale=true,opened=EXAMPLES[0],savedText='';
+const pendingText=new Map(); // tables being typed that cannot be read yet: path → {text, message}
+const engineReady=()=>PileEngine.setLanguage(lang);
+
+function check(){
+  const errors=[...pendingText.entries()].map(([path,item])=>`${pendingLabel(path)} : ${item.message}`);
+  return errors.length?{ok:false,errors}:PileEngine.validate(project);
+}
+function pendingLabel(path){
+  if(path==='L')return L('Longueur L','Length L');if(path==='free')return L('Longueur libre','Free length');
+  if(path.includes('momentCurve'))return L('Loi moment-courbure','Moment-curvature law');
+  if(path.includes('soilMovement'))return `${L('Mouvement du sol','Soil movement')}, ${project.cases[path.split('.')[1]].name}`;
+  return `${L('Courbe p-y','p-y curve')}, ${project.layers[path.split('.')[1]].name}`;
+}
+
+// ---- Analysis: one worker, restarted when a newer change makes its work useless ----
+let worker=null,ticket=0,timer=0;
+function engineWorker(){
+  if(worker)return worker;
+  const tag=$('#engine');
+  if(tag.src)worker=new Worker(tag.src);
+  else {const url=URL.createObjectURL(new Blob([tag.textContent],{type:'text/javascript'}));worker=new Worker(url);URL.revokeObjectURL(url);}
+  return worker;
+}
+let working=false;
+function solveInWorker(n){
+  if(working){worker.terminate();worker=null;}
+  working=true;const id=++ticket;
+  return new Promise((resolve,reject)=>{
+    const w=engineWorker();
+    w.onmessage=({data})=>{if(data.id!==id)return;working=false;data.error?reject(Error(data.error)):resolve(data.result);};
+    w.onerror=event=>{working=false;worker=null;reject(Error(event.message||L('Le moteur de calcul n’a pas démarré.','The analysis engine did not start.')));};
+    w.postMessage({id,project,caseIndex,n,language:lang});
+  });
+}
+function setStatus(text,busy=false){$('#status').textContent=text;$('#status').classList.toggle('busy',busy);}
+function showErrors(errors){
+  $('#error').innerHTML=errors.length===1?esc(errors[0]):`<ul>${errors.slice(0,6).map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`;
+  $('#error').classList.toggle('hidden',!errors.length);
+}
+let run=0;
+async function analyse(){
+  clearTimeout(timer);const current=++run,checked=check();
+  mesh=null;
+  if(!checked.ok){result=null;running=false;if(working){worker.terminate();worker=null;working=false;}showErrors(checked.errors);setStatus(L('Données à corriger','Input to correct'));renderResults();syncButtons();return;}
+  running=stale=true;syncButtons();setStatus(L('Calcul…','Analysing…'),true);
+  try{
+    const solved=await solveInWorker(project.n);if(current!==run)return;
+    result=solved;running=stale=false;showErrors([]);renderResults();syncButtons();
+    setStatus(L(`${solved.iterations} itérations`,`${solved.iterations} iterations`));
+  }catch(error){
+    if(current!==run)return;
+    result=null;running=false;showErrors(error.message.split('\n'));setStatus(L('Pas de solution','No solution'));renderResults();syncButtons();return;
+  }
+  // The finer mesh is a check: its failure must not hide the results.
+  if(project.n>200)return;
+  try{
+    const n=2*project.n,fine=await solveInWorker(n);if(current!==run)return;
+    const gap=(a,b)=>Math.abs(a-b)<1e-12?0:100*Math.abs(a-b)/Math.max(Math.abs(a),Math.abs(b));
+    mesh={n,max:Math.max(gap(result.y0,fine.y0),gap(result.theta0,fine.theta0),gap(result.maxM.value,fine.maxM.value),gap(result.maxV.value,fine.maxV.value))};
+    renderChecks();
+  }catch(error){if(current===run)console.warn(error.message);}
+}
+
+// ---- Changes, undo, files ----
+const projectText=()=>JSON.stringify(project);
+let past=[],future=[],lastText='';
+function changed(now=false){
+  stale=true;renderBand();syncButtons();clearTimeout(timer);
+  timer=setTimeout(()=>{remember();analyse();},now?0:250);
+}
+function remember(){
+  if(pendingText.size)return;
+  const text=projectText();if(text===lastText)return;
+  past.push(lastText);if(past.length>100)past.shift();future=[];lastText=text;syncButtons();
+}
+function travel(from,to){
+  if(!from.length)return;
+  to.push(lastText);lastText=from.pop();project=JSON.parse(lastText);pendingText.clear();
+  caseIndex=Math.min(caseIndex,project.cases.length-1);renderInputs();syncButtons();analyse();
+}
+const undo=()=>{clearTimeout(timer);remember();travel(past,future);},redo=()=>travel(future,past);
+const isDirty=()=>pendingText.size>0||projectText()!==savedText;
+function syncButtons(){
+  $('#undo').disabled=!past.length;$('#redo').disabled=!future.length;
+  $('#dirty-state').textContent=isDirty()?L('Modifié, non enregistré','Modified, not saved'):'';
+  ['report','export-csv','export-springs'].forEach(id=>{$(`#${id}`).disabled=!result||stale;});
+}
+function openProject(next,source=null){
+  project=next;opened=source;caseIndex=0;station=0;inspection=Math.min(2,embedded());pendingText.clear();
+  if(source)inputPanel=source.panel;
+  past=[];future=[];lastText=savedText=projectText();
+  renderInputs();$('#input-content').scrollTop=0;syncButtons();analyse();
+}
+// Unsaved changes are kept unless the user agrees to lose them.
+async function mayReplace(){
+  if(!isDirty())return true;
+  const dialog=$('#replace-dialog');dialog.returnValue='cancel';dialog.showModal();
+  await new Promise(resolve=>dialog.addEventListener('close',resolve,{once:true}));
+  return dialog.returnValue==='save'?saveProject():dialog.returnValue==='discard';
+}
+const fileName=()=>(project.name||'QuickerPile').replace(/[^\p{L}\p{N}_-]+/gu,'-').slice(0,80);
+function saveProject(){
+  if(pendingText.size){showErrors(check().errors);return false;}
+  download(`${fileName()}.quickerpile.json`,JSON.stringify(project,null,2)+'\n','application/json');savedText=projectText();syncButtons();return true;
+}
+// Two fields of the development versions, removed when they hold their usual value.
+function upgrade(candidate){
+  for(const l of Array.isArray(candidate?.layers)?candidate.layers:[]){
+    if(l?.clayCurve==='continuous')delete l.clayCurve;
+    if(l?.reeseCoefficients==='manual')delete l.reeseCoefficients;
+  }
+  return candidate;
+}
+async function openFile(file){
+  let candidate;
+  try{if(file.size>2e6)throw Error();candidate=upgrade(JSON.parse(await file.text()));}
+  catch{showErrors([L(`« ${file.name} » n’est pas un projet QuickerPile.`,`“${file.name}” is not a QuickerPile project.`)]);return;}
+  const checked=PileEngine.validate(candidate);
+  if(!checked.ok){showErrors([L(`« ${file.name} » n’a pas été ouvert.`,`“${file.name}” was not opened.`),...checked.errors]);return;}
+  if(await mayReplace())openProject({name:'',...candidate});
+}
+
+// ---- Language ----
+function translate(){
+  engineReady();document.documentElement.lang=lang;
+  $$('[data-en]').forEach(el=>{el.dataset.fr??=el.textContent;el.textContent=el.dataset[lang];});
+  $$('[data-en-label]').forEach(el=>{el.dataset.frLabel??=el.getAttribute('aria-label');const text=lang==='fr'?el.dataset.frLabel:el.dataset.enLabel;el.setAttribute('aria-label',text);if(el.hasAttribute('title'))el.title=text;});
+  document.title=L('QuickerPile – Pieux chargés latéralement','QuickerPile – Laterally loaded piles');
+  $$('.language button').forEach(b=>{const on=b.dataset.lang===lang;b.classList.toggle('selected',on);b.setAttribute('aria-pressed',String(on));});
+  $('#release-date').textContent=`${L('Mise à jour','Updated')} ${QP_META.date}`;
+  $('#examples-list').innerHTML=EXAMPLES.map(e=>`<button type="button" role="menuitem" data-example="${e.id}"><span class="mi-text"><b>${e.title()}</b><small>${e.sub()}</small></span></button>`).join('');
+  $('#method-view').innerHTML=methodHtml();
+}
+function setLanguage(next){
+  if(next===lang)return;
+  const untouched=opened&&!isDirty();lang=next;try{localStorage.setItem('qp-language',lang);}catch{/* storage blocked */}
+  translate();
+  if(untouched){const keep={caseIndex,station,inputPanel};project=opened.build();lastText=savedText=projectText();past=[];future=[];({caseIndex,station,inputPanel}=keep);}
+  renderInputs();syncButtons();analyse();
+}
+
+// ---- Events ----
+function togglePanel(){
+  const hidden=document.body.classList.toggle('focus-results'),b=$('#panel-toggle');
+  b.setAttribute('aria-expanded',String(!hidden));renderView();
+}
+const ACTIONS={
+  undo,redo,'open-project':()=>$('#project-file').click(),'save-project':saveProject,'panel-toggle':togglePanel,
+  report:()=>download(`${fileName()}-${L('rapport','report')}.html`,reportHtml(),'text/html'),
+  'export-csv':()=>download(`${fileName()}-${L('resultats','results')}.csv`,PileExport.buildResultCsv(project.cases[caseIndex],result),'text/csv'),
+  'export-springs':()=>{try{download(`${fileName()}-${L('ressorts','springs')}.csv`,PileExport.buildSpringCsv(project,result),'text/csv');}catch(error){showErrors([error.message]);}},
+  'method-open':()=>$('#method-dialog').showModal(),'method-close':()=>$('#method-dialog').close(),
+  reset:async()=>{if(await mayReplace())openProject(EXAMPLES[0].build(),EXAMPLES[0]);},
+};
+document.addEventListener('click',async event=>{
+  const b=event.target.closest('button');
+  if(b?.classList.contains('menu-button')){toggleMenu(b.closest('.qb-menu'));return;}
+  closeMenus();
+  if(event.target.id==='method-dialog'){event.target.close();return;}
+  const row=event.target.closest('tr[data-station]');
+  if(row&&result){station=result.nodes[row.dataset.station].z;view='diagrams';renderView();return;}
+  if(!b||b.disabled)return;
+  if(ACTIONS[b.id])return ACTIONS[b.id]();
+  if(b.dataset.lang)return setLanguage(b.dataset.lang);
+  if(b.dataset.example){const source=EXAMPLES.find(e=>e.id===b.dataset.example);if(await mayReplace())openProject(source.build(),source);return;}
+  if(b.dataset.panel){inputPanel=b.dataset.panel;renderInputs();$('#input-content').scrollTop=0;return;}
+  if(b.dataset.view){view=b.dataset.view;renderView();return;}
+  if(b.dataset.case){caseIndex=Number(b.dataset.case);if(inputPanel==='cases'){project.cases.forEach((_,i)=>{openGroups[`case${i}`]=i===caseIndex;});renderInputs();}renderBand();analyse();return;}
+  if(b.dataset.action)onAction(b);
+});
+document.addEventListener('input',event=>{
+  const el=event.target;
+  if(el.id==='project-name'){project.name=el.value;changed();return;}
+  if(el.id==='station-slider'){station=Number(el.value);renderCursor();return;}
+  if(el.id==='inspect-slider'){inspection=Number(el.value);renderCurve();return;}
+  if(el.id==='station'||el.id==='inspect-depth'){
+    const value=parseNumber(el.value);if(!Number.isFinite(value))return;
+    if(el.id==='station'){station=value;renderCursor();}else{inspection=value;renderCurve();}
+    return;
+  }
+  if(el.closest('#input-content'))onInput(el);
+});
+document.addEventListener('change',event=>{
+  const el=event.target;
+  if(el.id==='project-file'){const file=el.files[0];el.value='';if(file)openFile(file);}
+});
+document.addEventListener('focusin',event=>{if(event.target.classList?.contains('qb-num'))event.target.select();});
+document.addEventListener('focusout',event=>{
+  const el=event.target;
+  if(el.classList?.contains('qb-num')){const value=el.id?null:checkInput(el);if(Number.isFinite(value))el.value=inputText(value);else if(el.id==='station')el.value=inputText(Number(station.toFixed(2)));else if(el.id==='inspect-depth')el.value=inputText(Number(inspection.toFixed(2)));}
+});
+document.addEventListener('toggle',event=>{
+  const d=event.target;if(!d.matches?.('details.input-group')||!d.isConnected)return;openGroups[d.dataset.group]=d.open;
+},true);
+document.addEventListener('keydown',event=>{
+  const el=event.target,key=event.key,command=event.ctrlKey||event.metaKey;
+  const menu=el.closest?.('.qb-menu');
+  if(menu){
+    if(key==='Escape'){closeMenus();menu.querySelector('.menu-button').focus();return;}
+    if(key==='ArrowDown'||key==='ArrowUp'){
+      event.preventDefault();if(!menu.classList.contains('open')){toggleMenu(menu,true);return;}
+      const items=menuItems(menu),i=items.indexOf(document.activeElement);items[(i+(key==='ArrowDown'?1:-1)+items.length)%items.length].focus();return;
+    }
+  }
+  if(el.getAttribute?.('role')==='tab'&&['ArrowLeft','ArrowRight','Home','End'].includes(key)){
+    const list=el.parentElement,tabs=[...list.querySelectorAll('[role="tab"]')],i=tabs.indexOf(el);event.preventDefault();
+    const next=key==='Home'?0:key==='End'?tabs.length-1:(i+(key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;tabs[next].click();tabs[next].focus();return;
+  }
+  if(key==='Enter'&&el.classList?.contains('qb-num')){el.blur();return;}
+  if(!command||document.querySelector('dialog[open]'))return;
+  const letter=key.toLowerCase();
+  if(letter==='s'){event.preventDefault();saveProject();}
+  else if(letter==='o'){event.preventDefault();$('#project-file').click();}
+  else if(letter==='z'||letter==='y'){if(el.tagName==='TEXTAREA')return;event.preventDefault();letter==='y'||event.shiftKey?redo():undo();}
+});
+// The pointer moves the station on the diagrams.
+let frame=0;
+$('#profiles').addEventListener('pointermove',event=>{
+  const svg=event.target.closest('[data-plot]');if(!svg||!result||frame)return;
+  const box=svg.getBoundingClientRect(),y=event.clientY-box.top;
+  frame=requestAnimationFrame(()=>{frame=0;station=(y-PLOT_TOP)/(box.height-PLOT_TOP-PLOT_BOTTOM)*project.L;renderCursor();});
+});
+let resizeTimer=0,lastWidth=0;
+new ResizeObserver(()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{const size=$('.results').clientWidth*1e4+innerHeight;if(size!==lastWidth){lastWidth=size;if(result)renderView();}},80);}).observe(document.body);
+window.addEventListener('beforeunload',event=>{if(isDirty())event.preventDefault();});
+
+$('#release-version').textContent=`v${QP_META.version} · ${QP_META.author}`;
+translate();
+openProject(EXAMPLES[0].build(),EXAMPLES[0]);
+</script>
+</body>
+</html>

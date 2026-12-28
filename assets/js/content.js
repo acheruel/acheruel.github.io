@@ -1,8 +1,8 @@
 // Contenu du site. Pour ajouter un outil : une entrée dans TOOLS (avec sa catégorie).
 // Pour ouvrir une section : passer ready à true et créer la page indiquée par href.
 window.SITE = {
-  version: "0.6",
-  date: "2026-11-13",
+  version: "0.7",
+  date: "2026-12-28",
   github: "acheruel",
   pages: "https://acheruel.github.io"
 };
@@ -34,6 +34,17 @@ window.TOOLS = [
     desc: {
       fr: "Analyse de poutres continues par éléments finis (poutre d'Euler-Bernoulli, via PyCBA) : enveloppes CL-625, CL-750QC, piéton S7-23, lignes d'influence, facteur d'essieu S6-25 et bien plus !",
       en: "Continuous girder analysis with finite elements (Euler-Bernoulli beam, via PyCBA): CL-625, CL-750QC and S7-23 pedestrian envelopes, influence lines, S6-25 axle factor and much more!"
+    }
+  },
+  {
+    repo: "QuickerPile",
+    category: "ingenierie",
+    name: ["Quicker", "Pile"],
+    logo: "assets/logos/quickerpile.svg",
+    tagline: { fr: "Pieux sous charge latérale, par courbes p-y", en: "Laterally loaded piles with p-y curves" },
+    desc: {
+      fr: "Analyse latérale d'un pieu dans un sol multicouche avec des ressorts p-y non linéaires : argiles, sables, roche faible ou courbes personnalisées, effets P-Δ et mouvement du sol. Déplacement, moment, effort tranchant et réaction du sol en direct.",
+      en: "Lateral analysis of a pile in layered soils with nonlinear p-y springs: clays, sands, weak rock or custom curves, P-Δ effects and soil movement. Displacement, moment, shear and soil reaction, live."
     }
   },
   {

@@ -1,8 +1,8 @@
 // Contenu du site. Pour ajouter un outil : une entrée dans TOOLS (avec sa catégorie).
 // Pour ouvrir une section : passer ready à true et créer la page indiquée par href.
 window.SITE = {
-  version: "0.7",
-  date: "2026-12-28",
+  version: "0.8",
+  date: "2026-12-31",
   github: "acheruel",
   pages: "https://acheruel.github.io"
 };
@@ -56,6 +56,19 @@ window.TOOLS = [
     desc: {
       fr: "Visualisation moderne de l'inventaire des structures du MTMD au Québec, avec ma touche personnelle : profil LiDAR, données des cours d'eau, sismiques, etc. ! À partir de données publiques.",
       en: "A modern view of the MTMD's structure inventory in Québec, with my personal touch: LiDAR profile, watercourse and seismic data, and more! Built from public data."
+    }
+  },
+  {
+    repo: "BridgeCaseStudies",
+    category: "ingenierie",
+    name: ["Bridge", "CaseStudies"],
+    logo: "assets/logos/bridgecasestudies.svg",
+    href: "outils/bridgecasestudies/",
+    code: "https://github.com/acheruel/acheruel.github.io/tree/main/outils/bridgecasestudies",
+    tagline: { fr: "Moteur de recherche d'études de cas de ponts", en: "Search engine for bridge case studies" },
+    desc: {
+      fr: "Plus de 2 200 articles de revues spécialisées (e-mosty, BRIDGE, ASPIRE, Bulletin Ouvrages d'art, etc.) à chercher par mots, type de pont, portée, pays, matériau ou méthode de construction, avec carte et graphique des portées. Chaque fiche renvoie à l'article chez son éditeur.",
+      en: "More than 2,200 articles from specialist magazines (e-mosty, BRIDGE, ASPIRE, Bulletin Ouvrages d'art, etc.) to search by words, bridge type, span, country, material or construction method, with a map and a span chart. Each entry links to the article on its publisher's website."
     }
   },
   {

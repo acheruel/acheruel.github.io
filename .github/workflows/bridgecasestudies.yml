@@ -1,0 +1,44 @@
+# Tous les 3 mois (le 5 janvier, avril, juillet et octobre, vers 7 h 20 à Montréal) : cherche les nouveaux numéros et les ajoute
+# à BridgeCaseStudies. Résultats et échecs : outils/bridgecasestudies/historique.md. Aucun échec n'envoie de courriel.
+# Les autres mois, le passage écrit seulement la date : GitHub suspend les tâches planifiées après 60 jours sans activité.
+# Lancement à la main : onglet Actions > BridgeCaseStudies > Run workflow. Pour arrêter : « Disable workflow » au même endroit.
+name: BridgeCaseStudies
+on:
+  schedule:
+    - cron: "20 7 5 * *"
+      timezone: "America/Toronto"
+  workflow_dispatch:
+  push:  # passage de contrôle quand ce fichier change
+    paths: [".github/workflows/bridgecasestudies.yml"]
+permissions:
+  contents: write
+  pages: write
+concurrency: bridgecasestudies
+jobs:
+  veille:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Chercher et publier
+        run: |
+          cd outils/bridgecasestudies
+          date -I > veille/actif.txt
+          case "${{ github.event_name }} $(date +%-m)" in
+            workflow_dispatch*|push*|*" 1"|*" 4"|*" 7"|*" 10")
+              python3 -m venv /tmp/env
+              /tmp/env/bin/pip install -q pymupdf==1.27.2.3 || echo "::warning::PyMuPDF non installé : e-mosty sera noté en échec"
+              timeout 1200 /tmp/env/bin/python veille/veille.py || printf '\n## %s\n\n- Échec : passage interrompu\n' "$(date -I)" >> historique.md ;;
+          esac
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add nouveautes.json nouveautes.js historique.md veille/actif.txt
+          git diff --cached --quiet && exit 0
+          PAGE=$(git diff --cached --name-only | grep -c nouveautes.js || true)
+          git commit -qm "BridgeCaseStudies : vérification des nouveaux numéros"
+          git pull -q --rebase origin main
+          git push
+          if [ "$PAGE" != 0 ]; then gh api -X POST "repos/${{ github.repository }}/pages/builds"; fi

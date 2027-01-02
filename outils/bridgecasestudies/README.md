@@ -1,6 +1,6 @@
 # BridgeCaseStudies
 
-Recherche par mots et filtres dans 2 267 articles et études de cas de ponts, avec un lien vers chaque article : https://acheruel.github.io/outils/bridgecasestudies/
+Page d'accueil, recherche par mots et filtres dans plus de 2 200 articles et études de cas de ponts, avec un lien vers chaque article : https://acheruel.github.io/outils/bridgecasestudies/
 
 Sources : e-mosty, BRIDGE (Bd&e), ASPIRE, Bulletin Ouvrages d'art (Cerema), Construction moderne (Infociments) et le colloque sur les ouvrages d'art du Québec.
 

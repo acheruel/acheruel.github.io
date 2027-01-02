@@ -312,9 +312,14 @@ def main():
             erreurs.append(f"{source.__name__} : {type(e).__name__} {e}")
     print("::notice::" + (", ".join(f"{n['revue']} {n['num']} : {len(n['articles'])} articles" for n in nouveaux) or "aucun nouveau numéro"))
     if "--essai" not in sys.argv:
+        for n in nouveaux:
+            n["ajoute"] = datetime.date.today().isoformat()
         ajouts = nouveaux + ajouts
         # Préparé avant d'écrire : en cas d'erreur, aucun des deux fichiers n'est modifié.
         script = "window.DONNEES.articles.unshift(..." + json.dumps(pour_la_page(ajouts, donnees["ponts"]), ensure_ascii=False, separators=(",", ":")) + ");\n"
+        ajoute = max((n.get("ajoute", "") for n in ajouts), default="")  # date de mise à jour affichée en haut de la page
+        if ajoute:
+            script += f'if("{ajoute}">window.DONNEES.maj)window.DONNEES.maj="{ajoute}";\n'
         # La date est écrite à chaque passage : sans activité pendant 60 jours, GitHub suspend les tâches planifiées.
         fichier.write_text(json.dumps({"verifie": datetime.date.today().isoformat(), "numeros": ajouts}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
         (ICI.parent / "nouveautes.js").write_text(script, encoding="utf-8", newline="\n")
